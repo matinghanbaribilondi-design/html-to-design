@@ -1,0 +1,31 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Sample</title>
+<style>
+:root{--brand:#F04621;--ink:#1a1a1a}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Yekan Bakh",Inter,Arial,sans-serif;color:var(--ink);background:#fff}
+header{display:flex;justify-content:space-between;align-items:center;padding:16px 32px;border-bottom:1px solid #ddd}
+header nav{display:flex;gap:24px}
+.hero{padding:64px 32px;text-align:center;background:#f2f2f2;position:relative}
+.hero h1{font-size:40px;margin:0 0 12px}
+.hero p{margin:0 auto 24px;max-width:480px;color:#555;line-height:1.5}
+.btn{display:inline-block;background:var(--brand);color:#fff;padding:12px 24px;border-radius:8px;font-weight:700}
+.badge{position:absolute;top:12px;right:12px;background:#000;color:#fff;padding:4px 8px;border-radius:12px;font-size:12px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;padding:32px}
+.card{border:1px solid #e0e0e0;border-radius:12px;padding:20px;box-shadow:0 4px 12px rgba(0,0,0,.08)}
+.card h3{margin:0 0 8px;font-size:18px}
+.card p{margin:0;color:#666}
+footer{padding:24px 32px;background:var(--ink);color:#fff;direction:rtl}
+</style></head><body>
+<header><strong>Acme</strong><nav><a>Home</a><a>Pricing</a><a>Docs</a></nav></header>
+<section class="hero"><span class="badge">New</span><h1>Build faster</h1><p>Turn any page into editable layers with real Auto Layout and variables.</p><a class="btn">Get started</a></section>
+<div class="grid">
+<div class="card"><h3>Fast</h3><p>Instant results for simple pages.</p></div>
+<div class="card"><h3>Native</h3><p>Real frames and text layers.</p></div>
+<div class="card"><h3>Tokens</h3><p>Colors become variables.</p></div>
+<div class="card"><h3>Fonts</h3><p>Map missing fonts first.</p></div>
+<div class="card"><h3>Grid</h3><p>Rows rebuilt as frames.</p></div>
+<div class="card"><h3>Safe</h3><p>Scripts never run.</p></div>
+</div>
+<footer>همه حقوق محفوظ است</footer>
+<script>document.body.innerHTML='broken'</script>
+</body></html>

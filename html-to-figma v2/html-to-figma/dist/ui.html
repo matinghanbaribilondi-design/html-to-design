@@ -1,0 +1,4384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HTML to Figma</title>
+<style>
+
+
+:root {
+  color-scheme: dark;
+  --bg: #1A1A1A;
+  --surface: #333333;
+  --surface-secondary: #292929;
+  --border: #454545;
+  --text: #FFFFFF;
+  --muted: #A8A8A8;
+  --accent: #F04621;
+  --input: #242424;
+  --radius: 8px;
+}
+
+body.light {
+  color-scheme: light;
+  --bg: #F2F2F2;
+  --surface: #E6E6E6;
+  --surface-secondary: #EAEAEA;
+  --border: #D1D1D1;
+  --text: #1A1A1A;
+  --muted: #666666;
+  --input: #FFFFFF;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 13px/1.5 Inter, Arial, sans-serif;
+  transition: background .2s, color .2s;
+}
+
+button, input, select, textarea {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.app {
+  max-width: 440px;
+  min-height: 100vh;
+  margin: auto;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Header */
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  margin-bottom: 22px;
+}
+
+.logo {
+  width: 36px;
+  height: 36px;
+  border-radius: 9px;
+  background: var(--accent);
+  display: grid;
+  place-items: center;
+  color: white;
+  font-weight: 800;
+  font-size: 17px;
+}
+
+.brand {
+  flex: 1;
+  min-width: 0;
+}
+
+.brand h1 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.brand p {
+  margin: 3px 0 0;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.icon-button {
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  color: var(--text);
+  background: var(--surface-secondary);
+}
+
+.badge {
+  font-size: 10px;
+  padding: 4px 7px;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  color: var(--muted);
+}
+
+/* Tabs */
+
+.tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  padding: 4px;
+  margin-bottom: 22px;
+  background: var(--surface-secondary);
+  border-radius: 9px;
+}
+
+.tab {
+  border: 0;
+  border-radius: 6px;
+  padding: 9px 4px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.tab.active {
+  color: var(--text);
+  background: var(--surface);
+  box-shadow: 0 1px 3px #0002;
+}
+
+/* Sections */
+
+.panel.hidden,
+.hidden {
+  display: none !important;
+}
+
+.section {
+  margin-bottom: 22px;
+}
+
+.section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.section-heading h2 {
+  font-size: 12px;
+  margin: 0;
+  font-weight: 700;
+}
+
+.hint {
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.label {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--text);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+/* Inputs */
+
+.field {
+  width: 100%;
+  min-width: 0;
+  padding: 10px 11px;
+  color: var(--text);
+  background: var(--input);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  outline: none;
+}
+
+.field:focus {
+  border-color: var(--accent);
+}
+
+textarea.field {
+  min-height: 100px;
+  resize: vertical;
+}
+
+select.field {
+  cursor: pointer;
+}
+
+.input-row {
+  display: flex;
+  gap: 8px;
+}
+
+.input-row .field {
+  flex: 1;
+}
+
+.secondary-button {
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  padding: 9px 12px;
+  color: var(--text);
+  background: var(--surface);
+  white-space: nowrap;
+}
+
+.secondary-button:hover {
+  border-color: var(--accent);
+}
+
+/* Source selector */
+
+.source-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 7px;
+  margin-bottom: 13px;
+}
+
+.source-button {
+  padding: 11px 5px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--muted);
+  background: var(--surface-secondary);
+  font-size: 11px;
+}
+
+.source-button .source-icon {
+  display: block;
+  margin-bottom: 5px;
+  font-size: 17px;
+}
+
+.source-button.active {
+  border-color: var(--accent);
+  color: var(--text);
+  background: color-mix(in srgb, var(--accent) 10%, var(--bg));
+}
+
+.dropzone {
+  padding: 18px 10px;
+  border: 1px dashed var(--border);
+  border-radius: 8px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.dropzone strong {
+  display: block;
+  color: var(--text);
+  margin-bottom: 5px;
+}
+
+/* Segmented controls */
+
+.segmented {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 8px;
+  background: var(--surface-secondary);
+}
+
+.segmented button {
+  flex: 1;
+  border: 0;
+  border-radius: 5px;
+  padding: 8px 4px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.segmented button.active {
+  background: var(--surface);
+  color: var(--text);
+}
+
+/* Settings */
+
+.settings-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.checkbox-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 11px;
+  color: var(--text);
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.checkbox-row input {
+  margin: 2px 0 0;
+  accent-color: var(--accent);
+  flex-shrink: 0;
+}
+
+.divider {
+  height: 1px;
+  margin: 19px 0;
+  background: var(--border);
+}
+
+.note {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+.font-row {
+  display: grid;
+  grid-template-columns: 1fr 18px 1fr;
+  align-items: end;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.font-row .field {
+  font-size: 11px;
+  padding: 9px 7px;
+}
+
+.mini-label {
+  display: block;
+  margin-bottom: 5px;
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.arrow {
+  text-align: center;
+  color: var(--muted);
+  padding-bottom: 10px;
+}
+
+/* Variables */
+
+.token-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.token {
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-secondary);
+}
+
+.token-header {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 7px;
+}
+
+.swatch {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  border: 1px solid #8885;
+  border-radius: 5px;
+}
+
+.token-name {
+  font-size: 10px;
+  color: var(--text);
+}
+
+.token-value {
+  font-family: monospace;
+  font-size: 10px;
+  color: var(--muted);
+}
+
+/* Footer */
+
+.footer {
+  margin-top: auto;
+  padding-top: 20px;
+  background: var(--bg);
+}
+
+.primary-button {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  padding: 13px 15px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--accent);
+  color: #FFFFFF;
+  font-weight: 700;
+  font-size: 13px;
+  transition: opacity .2s, transform .2s;
+}
+
+.primary-button:hover {
+  opacity: .92;
+}
+
+.primary-button:active {
+  transform: translateY(1px);
+}
+
+.footer-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 9px;
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.toast {
+  display: none;
+  margin-top: 10px;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+
+.toast.visible {
+  display: block;
+}
+
+@media (max-width: 350px) {
+  .app {
+    padding: 14px;
+  }
+
+  .settings-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .badge {
+    display: none;
+  }
+}
+
+/* ---- additions for working controls ---- */
+.field-note{margin:6px 0 0;color:var(--muted);font-size:10px;line-height:1.6}
+.group-title{display:flex;align-items:center;justify-content:space-between;margin:14px 0 8px;font-size:11px;font-weight:700}
+.group-title span{font-weight:400;color:var(--muted);font-size:10px}
+.empty{padding:12px;border:1px dashed var(--border);border-radius:8px;color:var(--muted);font-size:11px;text-align:center}
+.token-sub{font-size:10px;color:var(--muted);margin-top:2px}
+.progress{height:4px;background:var(--surface-secondary);border-radius:4px;overflow:hidden;margin-top:10px;display:none}
+.progress.visible{display:block}
+.progress>div{height:100%;width:0;background:var(--accent);transition:width .15s}
+.ghost-button{width:100%;margin-top:8px;padding:10px;border:1px solid var(--border);border-radius:8px;background:transparent;color:var(--text)}
+.ghost-button:hover{border-color:var(--accent)}
+.modal{position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;padding:16px;z-index:10}
+.modal.visible{display:flex}
+.modal-card{width:100%;max-width:408px;max-height:90vh;overflow:auto;background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:16px}
+.modal-card h3{margin:0 0 4px;font-size:13px}
+.modal-actions{display:flex;gap:8px;margin-top:14px}
+.modal-actions button{flex:1}
+.font-status{font-size:10px;color:var(--muted)}
+.font-status.missing{color:var(--accent)}
+.report{margin-top:12px;padding:12px;border:1px solid var(--border);border-radius:8px;background:var(--surface-secondary);font-size:11px;display:none}
+.report.visible{display:block}
+.report h3{margin:0 0 8px;font-size:12px}
+.report dl{display:grid;grid-template-columns:1fr auto;gap:3px 12px;margin:0 0 8px}
+.report dt{color:var(--muted)}.report dd{margin:0;text-align:right}
+.report ul{margin:6px 0 0;padding-left:16px;color:var(--muted);max-height:160px;overflow:auto}
+.report.error{border-color:var(--accent)}
+.remove-row{border:1px solid var(--border);border-radius:7px;background:var(--surface-secondary);color:var(--muted);width:30px;height:34px}
+.map-row{display:grid;grid-template-columns:1fr 18px 1fr 30px;gap:6px;align-items:center;margin-bottom:8px}
+.file-list{margin:8px 0 0;padding:0;list-style:none;font-size:10px;color:var(--muted)}
+button:disabled{opacity:.5;cursor:not-allowed}
+
+
+/* ---- v3: stepper flow, chips, pickers ---- */
+.stepper{display:flex;gap:6px;list-style:none;padding:0;margin:0 0 14px}
+.stepper li{flex:1;display:flex;align-items:center;gap:6px;font-size:10px;color:var(--muted);border-bottom:2px solid var(--border);padding-bottom:6px}
+.stepper li b{width:18px;height:18px;border-radius:50%;background:var(--surface);display:grid;place-items:center;font-size:10px;color:var(--text)}
+.stepper li.on{color:var(--text);border-color:var(--accent)}.stepper li.on b{background:var(--accent);color:#fff}
+.stepper li.done b{background:var(--surface);color:var(--accent)}
+.kv{display:grid;grid-template-columns:1fr auto;gap:4px 12px;font-size:11px;margin:0 0 6px}.kv dt{color:var(--muted)}.kv dd{margin:0;text-align:right}
+.rv-title{margin:12px 0 6px;font-size:11px;font-weight:700;display:flex;justify-content:space-between}.rv-title:first-child{margin-top:0}.rv-title span{font-weight:400;color:var(--muted)}
+.step{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.step b{width:20px;height:20px;border-radius:50%;background:var(--surface);display:grid;place-items:center;font-size:10px}
+.step.done b{background:var(--accent);color:#fff}
+.step h2{margin:0;font-size:12px;font-weight:700;flex:1}
+.card{border:1px solid var(--border);border-radius:10px;padding:12px;background:var(--surface-secondary);margin-bottom:16px}
+.card.locked{opacity:.45;pointer-events:none}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--border);background:var(--input);color:var(--muted);border-radius:16px;padding:5px 10px;font-size:11px;display:inline-flex;align-items:center;gap:6px}
+.chip.on{border-color:var(--accent);color:var(--text);background:color-mix(in srgb,var(--accent) 12%,var(--bg))}
+.chip small{opacity:.7}
+.chip .x{border:0;background:none;color:inherit;padding:0 0 0 2px;font-size:12px;line-height:1}
+.check-list{display:flex;flex-direction:column;gap:6px;max-height:150px;overflow:auto}
+.check-list .checkbox-row{margin-top:0}
+.inline-form{display:grid;grid-template-columns:1fr 1fr auto;gap:6px;margin-top:8px}
+.summary{margin:0 0 8px;padding:8px 10px;border-radius:8px;background:var(--input);border:1px solid var(--border);font-size:11px}
+.summary b{color:var(--accent)}
+.picker{position:relative}
+.picker-list{position:absolute;left:0;right:0;top:100%;z-index:20;margin:2px 0 0;padding:4px;list-style:none;max-height:200px;overflow:auto;background:var(--bg);border:1px solid var(--border);border-radius:8px;box-shadow:0 8px 24px #0006;display:none}
+.picker.open .picker-list{display:block}
+.picker-list li{padding:6px 8px;border-radius:5px;font-size:11px;cursor:pointer}
+.picker-list li:hover,.picker-list li.hl{background:var(--surface)}
+.picker-list li.none{color:var(--muted);cursor:default}
+.map-row{grid-template-columns:1fr 18px 1fr 30px}
+details.more{margin-top:10px}
+details.more summary{cursor:pointer;color:var(--muted);font-size:11px}
+.footer{position:sticky;bottom:0;padding-bottom:14px}
+
+</style>
+</head>
+<body>
+
+<main class="app">
+  <header class="header">
+    <div class="logo">H</div>
+    <div class="brand"><h1>HTML to Figma</h1><p>Convert web UI into editable Figma layers</p></div>
+    <button class="icon-button" id="themeToggle" type="button" title="Switch to light mode" aria-label="Toggle color theme">☼</button>
+    <span class="badge">BETA</span>
+  </header>
+
+  <nav class="tabs" aria-label="Plugin sections">
+    <button class="tab active" data-tab="import" type="button">Import</button>
+    <button class="tab" data-tab="settings" type="button">Settings</button>
+    <button class="tab" data-tab="variables" type="button">Variables</button>
+  </nav>
+
+  <!-- IMPORT -->
+  <section class="panel" id="panel-import">
+    <ol class="stepper" id="stepper" aria-label="Progress">
+      <li data-s="source"><b>1</b>Source</li><li data-s="options"><b>2</b>Options</li><li data-s="review"><b>3</b>Review</li><li data-s="done"><b>4</b>Done</li>
+    </ol>
+
+    <!-- stage 1 -->
+    <div id="stage-source">
+      <div class="card">
+        <div class="source-grid">
+          <button class="source-button active" data-source="url" type="button"><span class="source-icon">↗</span>Website URL</button>
+          <button class="source-button" data-source="html" type="button"><span class="source-icon">⌘</span>Paste HTML</button>
+          <button class="source-button" data-source="file" type="button"><span class="source-icon">↑</span>Local file</button>
+        </div>
+        <label class="checkbox-row" style="margin:0 0 12px"><input type="checkbox" id="runScripts">Run the page's JavaScript first (dynamic content, scroll animations)</label>
+      <p class="field-note" style="margin-top:-6px">Off by default. When on, the page's scripts run in an isolated sandbox with no access to your Figma file; network calls from scripts are blocked for pasted/local pages.</p>
+      <div id="source-url">
+          <label class="label" for="urlInput">Website URL</label>
+          <input class="field" id="urlInput" type="url" placeholder="https://example.com">
+          <p class="field-note">Loaded through the plugin. Sites that block automated access or need a login will fail: use Paste HTML or Local file for those.</p>
+        </div>
+        <div id="source-html" class="hidden">
+          <label class="label" for="htmlInput">HTML markup</label>
+          <textarea class="field" id="htmlInput" placeholder="Paste your HTML here..."></textarea>
+          <p class="field-note">External CSS, fonts and images are only included if linked by absolute URL. Scripts never run.</p>
+        </div>
+        <div id="source-file" class="hidden">
+          <label class="label" for="fileInput">HTML file (+ optional CSS and images)</label>
+          <div class="dropzone"><strong>Select an HTML file</strong>Add its .css and image files in the same selection so relative links resolve.
+            <input id="fileInput" type="file" multiple accept=".html,.htm,.css,.svg,.png,.jpg,.jpeg,.gif,.webp,text/html,text/css,image/*" style="display:block;width:100%;margin-top:12px;font-size:11px"></div>
+          <ul class="file-list" id="fileList"></ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- stage 2 -->
+    <div id="stage-options" class="hidden">
+      <p class="summary" id="sourceSummary"></p>
+      <div class="card hidden" id="jsHint"><p class="note" style="margin:0 0 8px" id="jsHintText"></p><button class="secondary-button" id="jsRetry" type="button">Load again with JavaScript</button></div>
+      <div class="card">
+        <div class="group-title" style="margin-top:0">Pages <span id="pageCount"></span></div>
+        <div class="check-list" id="pageList"></div>
+        <div style="display:flex;gap:8px;margin-top:6px"><button class="secondary-button" id="pagesAll" type="button">All</button><button class="secondary-button" id="pagesNone" type="button">None</button></div>
+
+        <div id="overlayBox" class="hidden">
+          <div class="group-title">Modals &amp; popups <span id="overlayCount"></span></div>
+          <div class="check-list" id="overlayList"></div>
+          <p class="field-note">Hidden dialogs are opened and imported as extra frames (page behind + dialog).</p>
+        </div>
+
+        <div id="themeBox" class="hidden">
+          <div class="group-title">Color modes <span id="themeCount"></span></div>
+          <div class="check-list" id="themeList"></div>
+          <p class="field-note">Every selected mode is imported completely (all pages, sizes and modals). With variables on, the colors also become variable modes.</p>
+        </div>
+
+        <div class="group-title">Frame sizes <span>one or more</span></div>
+        <div class="chips" id="sizeChips"></div>
+        <div class="inline-form">
+          <input class="field" id="customW" type="number" min="200" max="4000" placeholder="Width px" aria-label="Custom width">
+          <input class="field" id="customH" type="number" min="100" max="20000" placeholder="Height (auto)" aria-label="Custom height">
+          <button class="secondary-button" id="addSize" type="button">Add</button>
+        </div>
+        <p class="field-note">Each size re-renders the page at that width, so media queries apply. Height is optional (minimum height).</p>
+      </div>
+
+      <div class="card">
+        <div class="label">Import type</div>
+        <div class="segmented" id="typeSelect">
+          <button class="active" data-type="design" type="button">Design only</button>
+          <button data-type="components" type="button">Design + components</button>
+        </div>
+        <p class="note" id="typeNote">Plain frames, text and images. Nothing is turned into components.</p>
+
+        <div class="label" style="margin-top:14px">Variables</div>
+        <div class="segmented" id="varSelect">
+          <button class="active" data-v="html" type="button">From HTML</button>
+          <button data-v="figma" type="button">From this file</button>
+          <button data-v="both" type="button">Both</button>
+        </div>
+        <p class="note" id="varNote"></p>
+
+        <div class="label" style="margin-top:14px">Figma styles</div>
+        <select class="field" id="styleMode" aria-label="Figma styles">
+          <option value="off">Off — do nothing</option>
+          <option value="figma">Use this file's styles</option>
+          <option value="create">Create new styles</option>
+          <option value="both">Both — reuse, create missing</option>
+        </select>
+
+        <div class="label" style="margin-top:14px">Prototype</div>
+        <select class="field" id="prototype" aria-label="Prototype">
+          <option value="off">Off</option>
+          <option value="flat">Prototype page — design only</option>
+          <option value="components">Prototype page — with components</option>
+        </select>
+        <p class="note">A separate Figma page with copies of the frames, wired from tabs, nav items and modal buttons.</p>
+
+        <details class="more"><summary>More options</summary>
+          <label class="label" for="layoutMode" style="margin-top:10px">Layout strategy</label>
+          <select class="field" id="layoutMode"><option value="auto">Auto Layout</option><option value="hybrid">Hybrid</option><option value="absolute">Preserve position</option></select>
+          <label class="checkbox-row"><input type="checkbox" id="includeAssets" checked>Import images and visual assets</label>
+          <label class="checkbox-row"><input type="checkbox" id="extractStyles" checked>Extract reusable styles and design tokens</label>
+        </details>
+      </div>
+    </div>
+
+    <!-- stage 3 -->
+    <div id="stage-review" class="hidden">
+      <div class="card" id="reviewBody"></div>
+    </div>
+
+    <!-- stage 4 -->
+    <div id="stage-done" class="hidden">
+      <div class="report visible" id="doneNote"></div>
+    </div>
+  </section>
+
+  <!-- SETTINGS -->
+  <section class="panel hidden" id="panel-settings">
+    <div class="section">
+      <div class="section-heading"><h2>Layout conversion</h2><span class="hint">HTML → Figma</span></div>
+      <label class="label" for="sizing">Frame sizing</label>
+      <select class="field" id="sizing">
+        <option value="fixed">Fixed — pixel-accurate sizes</option>
+        <option value="flexible">Flexible — stretching items become Fill container</option>
+      </select>
+      <label class="label" for="autoLayout" style="margin-top:12px">Auto Layout behavior</label>
+      <select class="field" id="autoLayout">
+        <option value="smart">Smart — infer from geometry, tolerate ±8px</option>
+        <option value="strict">Strict — only exact matches (±1px)</option>
+        <option value="hybrid">Hybrid — Auto Layout with absolute fallback (±3px)</option>
+      </select>
+      <label class="checkbox-row"><input type="checkbox" id="convertFlex" checked>Convert Flexbox and Grid to Auto Layout</label>
+      <label class="checkbox-row"><input type="checkbox" id="preserveSpacing" checked>Preserve spacing, alignment and fixed sizing (off = frames hug content)</label>
+      <label class="checkbox-row"><input type="checkbox" id="absoluteOverlays" checked>Preserve overlays and decorative positioning</label>
+      <label class="checkbox-row"><input type="checkbox" id="semanticLayers" checked>Use semantic layer names</label>
+      <label class="checkbox-row"><input type="checkbox" id="revealHidden" checked>Show elements hidden with opacity:0 (fade-in animations)</label>
+      <p class="note">Grid and wrapped Flexbox layouts are rebuilt as stacked row frames. Items that cannot be represented within the tolerance keep absolute positions.</p>
+    </div>
+    <div class="divider"></div>
+    <div class="section">
+      <div class="section-heading"><h2>Font mapping</h2><span class="hint">Before import</span></div>
+      <p class="note" style="margin:0 0 12px">Fonts the page uses are checked against your Figma fonts. Search any Figma font below. Manual mappings apply to every import.</p>
+      <label class="label">Default fallback font</label>
+      <div id="fallbackPicker"></div>
+      <div class="group-title">Manual mappings <span id="fontCount">fonts loading…</span></div>
+      <div id="mapRows"></div>
+      <button class="ghost-button" id="addMap" type="button">Add mapping</button>
+      <label class="checkbox-row"><input type="checkbox" id="askFont" checked>Ask before replacing unavailable fonts</label>
+    </div>
+    <div class="divider"></div>
+    <div class="section">
+      <div class="section-heading"><h2>Layer naming</h2></div>
+      <select class="field" id="naming" aria-label="Naming convention">
+        <option value="semantic">Semantic — Header, Card, Button</option>
+        <option value="original">Keep original DOM names</option>
+        <option value="descriptive">Descriptive generated names</option>
+      </select>
+    </div>
+    <div class="divider"></div>
+    <div class="section">
+      <div class="section-heading"><h2>Network</h2><span class="hint">Optional</span></div>
+      <label class="label" for="proxy">URL fetch proxy template</label>
+      <input class="field" id="proxy" placeholder="https://your-proxy.example/?url={url}">
+      <p class="note">Empty by default: nothing is sent to any third party. If you enter a proxy, the URLs you import are sent to that service.</p>
+    </div>
+  </section>
+
+  <!-- VARIABLES -->
+  <section class="panel hidden" id="panel-variables">
+    <div class="section">
+      <div class="section-heading"><h2>Variables & styles</h2><span class="hint">Created on import</span></div>
+      <p class="summary" id="existingVars">Reading variables in this file…</p>
+      <label class="checkbox-row"><input type="checkbox" id="createColorVars" checked>Color variables with semantic names</label>
+      <label class="checkbox-row"><input type="checkbox" id="createSpacingVars" checked>Spacing, radius and font-size variables</label>
+    </div>
+    <div class="divider"></div>
+    <div class="section">
+      <div class="section-heading"><h2>New variable collection</h2></div>
+      <label class="label" for="collectionName">Collection name</label>
+      <input class="field" id="collectionName" value="Imported Website">
+      <label class="label" for="variableNaming" style="margin-top:12px">Naming convention</label>
+      <select class="field" id="variableNaming">
+        <option value="semantic">Semantic — color/text/primary</option>
+        <option value="css">CSS property names</option>
+        <option value="source">Prefer source names (CSS custom properties)</option>
+      </select>
+      <p class="note">Used only when new variables are created. An existing collection name gets a numeric suffix; your existing collections are never modified. Translucent colors are applied directly.</p>
+    </div>
+    <div class="divider"></div>
+    <div class="section">
+      <div class="group-title" style="margin-top:0">Plugin interface colors <span>not imported</span></div>
+      <div class="token-grid">
+        <div class="token"><div class="token-header"><span class="swatch" style="background:#1A1A1A"></span><span class="token-name">Background / Dark</span></div><div class="token-value">#1A1A1A</div></div>
+        <div class="token"><div class="token-header"><span class="swatch" style="background:#333333"></span><span class="token-name">Surface / Dark</span></div><div class="token-value">#333333</div></div>
+        <div class="token"><div class="token-header"><span class="swatch" style="background:#F2F2F2"></span><span class="token-name">Background / Light</span></div><div class="token-value">#F2F2F2</div></div>
+        <div class="token"><div class="token-header"><span class="swatch" style="background:#E6E6E6"></span><span class="token-name">Surface / Light</span></div><div class="token-value">#E6E6E6</div></div>
+        <div class="token"><div class="token-header"><span class="swatch" style="background:#F04621"></span><span class="token-name">Accent / Primary</span></div><div class="token-value">#F04621</div></div>
+      </div>
+      <div class="group-title">Source-derived tokens <span>match CSS custom properties</span></div>
+      <div id="tokensSource"><div class="empty">Run an import to see tokens from the page.</div></div>
+      <div class="group-title">Automatically inferred tokens <span>names and roles chosen by the plugin</span></div>
+      <div id="tokensInferred"><div class="empty">Nothing analyzed yet.</div></div>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <p class="summary" id="summary" style="display:none"></p>
+    <button class="primary-button" id="importButton" type="button"><span>↳</span><span id="importLabel">Load source</span><span>→</span></button>
+    <div style="display:flex;gap:8px"><button class="ghost-button" id="backButton" type="button" style="display:none">Back</button><button class="ghost-button" id="newButton" type="button" style="display:none">New source</button></div>
+    <button class="ghost-button" id="cancelButton" type="button" style="display:none">Cancel</button>
+    <div class="progress" id="progress"><div id="progressBar"></div></div>
+    <div class="footer-meta"><span id="footerStatus">Ready to configure</span><span>HTML → Editable layers</span></div>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <div class="report" id="report" role="status"></div>
+  </footer>
+</main>
+
+
+<script>"use strict";
+(() => {
+  // src/shared/types.ts
+  var LIMITS = { maxNodes: 6e3, maxHtmlBytes: 8e7, maxAssetBytes: 1e7 };
+
+  // src/utils/color.ts
+  var clamp = (n) => Math.min(1, Math.max(0, n));
+  function parseColor(input) {
+    const s = (input || "").trim().toLowerCase();
+    if (!s) return null;
+    if (s === "transparent") return { r: 0, g: 0, b: 0, a: 0 };
+    let m = s.match(/^#([0-9a-f]{3,8})$/);
+    if (m) {
+      let h = m[1];
+      if (h.length === 3 || h.length === 4) h = h.split("").map((c) => c + c).join("");
+      if (h.length === 6) h += "ff";
+      if (h.length !== 8) return null;
+      const v = (i) => parseInt(h.slice(i, i + 2), 16) / 255;
+      return { r: v(0), g: v(2), b: v(4), a: v(6) };
+    }
+    m = s.match(/^rgba?\(([^)]+)\)$/);
+    if (m) {
+      const parts = m[1].split(/[\s,/]+/).filter(Boolean);
+      if (parts.length < 3) return null;
+      const ch = (p) => p.endsWith("%") ? parseFloat(p) / 100 : parseFloat(p) / 255;
+      const a = parts[3] === void 0 ? 1 : parts[3].endsWith("%") ? parseFloat(parts[3]) / 100 : parseFloat(parts[3]);
+      const c = [ch(parts[0]), ch(parts[1]), ch(parts[2]), a];
+      if (c.some((x) => Number.isNaN(x))) return null;
+      return { r: clamp(c[0]), g: clamp(c[1]), b: clamp(c[2]), a: clamp(c[3]) };
+    }
+    return null;
+  }
+  var hex2 = (n) => Math.round(clamp(n) * 255).toString(16).padStart(2, "0");
+  function toHex(c) {
+    const base = `#${hex2(c.r)}${hex2(c.g)}${hex2(c.b)}`.toUpperCase();
+    return c.a < 0.999 ? base + hex2(c.a).toUpperCase() : base;
+  }
+
+  // src/utils/css.ts
+  function splitTopLevel(s, sep = ",") {
+    const out = [];
+    let depth = 0, cur = "";
+    for (const ch of s) {
+      if (ch === "(") depth++;
+      if (ch === ")") depth--;
+      if (ch === sep && depth === 0) {
+        out.push(cur.trim());
+        cur = "";
+      } else cur += ch;
+    }
+    if (cur.trim()) out.push(cur.trim());
+    return out;
+  }
+  function parsePx(v, fallback = 0) {
+    const n = parseFloat(v);
+    return Number.isFinite(n) ? n : fallback;
+  }
+  function parseShadows(v) {
+    const shadows = [];
+    let skipped = 0;
+    if (!v || v === "none") return { shadows, skipped };
+    for (const part of splitTopLevel(v)) {
+      if (/\binset\b/.test(part)) {
+        skipped++;
+        continue;
+      }
+      const colorMatch = part.match(/rgba?\([^)]*\)|#[0-9a-fA-F]{3,8}/);
+      const color2 = colorMatch ? parseColor(colorMatch[0]) : null;
+      const nums = (colorMatch ? part.replace(colorMatch[0], "") : part).match(/-?\d*\.?\d+/g) || [];
+      if (!color2 || nums.length < 2) {
+        skipped++;
+        continue;
+      }
+      const [x, y, blur = 0, spread = 0] = nums.map(Number);
+      shadows.push({ x, y, blur, spread, color: color2 });
+    }
+    return { shadows, skipped };
+  }
+  function parseFamilies(v) {
+    return splitTopLevel(v).map((f) => f.replace(/^["']|["']$/g, "").trim()).filter(Boolean);
+  }
+
+  // src/utils/ir.ts
+  var emptyBox = () => ({
+    bg: null,
+    bgImage: null,
+    opacity: 1,
+    border: [0, 0, 0, 0],
+    borderColor: null,
+    radius: [0, 0, 0, 0],
+    shadows: [],
+    clip: false
+  });
+  var emptyHints = () => ({
+    display: "block",
+    flexDirection: "row",
+    justify: "normal",
+    align: "normal",
+    wrap: false,
+    grow: 0,
+    position: "static"
+  });
+  var counter = 0;
+  function makeNode(p) {
+    var _a;
+    return {
+      id: (_a = p.id) != null ? _a : `x${++counter}`,
+      kind: "frame",
+      name: "Frame",
+      tag: "div",
+      box: emptyBox(),
+      hints: emptyHints(),
+      children: [],
+      ...p
+    };
+  }
+  function walk(n, fn, parent2 = null) {
+    fn(n, parent2);
+    for (const c of n.children) walk(c, fn, n);
+  }
+
+  // src/parser/extract.ts
+  var SKIP = /* @__PURE__ */ new Set(["script", "style", "link", "meta", "noscript", "head", "template", "title", "base", "source", "track", "param", "datalist"]);
+  var REPLACED = /* @__PURE__ */ new Set(["img", "svg", "input", "textarea", "select", "button", "video", "canvas", "iframe", "audio", "picture"]);
+  var r2 = (n) => Math.round(n * 100) / 100;
+  var bump = (ctx, k, n = 1) => {
+    ctx.c[k] = (ctx.c[k] || 0) + n;
+  };
+  function gcs(ctx, el2) {
+    let s = ctx.styles.get(el2);
+    if (!s) {
+      s = ctx.win.getComputedStyle(el2);
+      ctx.styles.set(el2, s);
+    }
+    return s;
+  }
+  function extractFromDoc(doc, win, opts, removedScripts = 0) {
+    var _a;
+    const ctx = {
+      doc,
+      win,
+      seq: 0,
+      count: 0,
+      max: opts.maxNodes,
+      naming: opts.naming,
+      assets: /* @__PURE__ */ new Set(),
+      c: {},
+      canvas: null,
+      styles: /* @__PURE__ */ new WeakMap(),
+      runCache: /* @__PURE__ */ new WeakMap(),
+      pseudo: true,
+      resolveLink: opts.resolveLink,
+      reveal: opts.revealHidden !== false,
+      els: /* @__PURE__ */ new Map(),
+      rootW: opts.width
+    };
+    const css = Array.from(doc.querySelectorAll("style")).map((x) => x.textContent || "").join("\n");
+    ctx.pseudo = !!doc.querySelector('link[rel~="stylesheet" i]') || /::?(before|after)/.test(css);
+    const body = doc.body;
+    const htmlEl = doc.documentElement;
+    const bcs = gcs(ctx, body);
+    const hcs = gcs(ctx, htmlEl);
+    const bodyBox = readBox(ctx, bcs, { width: opts.width, height: 100 });
+    if (!bodyBox.bg) bodyBox.bg = color(ctx, hcs.backgroundColor);
+    if (bodyBox.bg && bodyBox.bg.a < 0.01) bodyBox.bg = null;
+    bodyBox.border = [0, 0, 0, 0];
+    bodyBox.clip = false;
+    bodyBox.radius = [0, 0, 0, 0];
+    bodyBox.shadows = [];
+    bodyBox.opacity = 1;
+    const root = makeNode({
+      id: "root",
+      kind: "frame",
+      name: ((_a = doc.title) == null ? void 0 : _a.trim()) || "Imported page",
+      tag: "body",
+      rect: { x: 0, y: 0, w: opts.width, h: 100 },
+      box: bodyBox,
+      hints: readHints(bcs)
+    });
+    root.children = walkChildren(ctx, body, { left: 0, top: 0 });
+    const mb = parsePx(bcs.marginBottom);
+    const bottom = Math.max(body.getBoundingClientRect().bottom + mb, ...root.children.map((c) => c.rect.y + c.rect.h));
+    root.rect.h = Math.max(opts.height || 1, Math.ceil(bottom));
+    if (opts.height) root.rect.h = Math.max(opts.height, Math.ceil(bottom));
+    const warnings = [];
+    const w = (n, msg) => {
+      if (n) warnings.push(msg.replace("{n}", String(n)));
+    };
+    if (removedScripts) warnings.push(`${removedScripts} <script> element(s) were removed. Content generated by JavaScript is not imported.`);
+    w(ctx.c.hidden, "{n} hidden element(s) (display:none / visibility:hidden) were skipped.");
+    w(ctx.c.dropped, `{n} element(s) were not imported because the ${opts.maxNodes}-node limit was reached.`);
+    w(ctx.c.pseudo, "{n} ::before/::after pseudo-element(s) are not converted.");
+    w(ctx.c.gradient, "{n} CSS gradient background(s) are not converted (no fill applied).");
+    w(ctx.c.transform, "{n} element(s) use CSS transforms; their bounding boxes were used instead.");
+    w(ctx.c.filter, "{n} element(s) use filter/backdrop-filter/blend modes, which are ignored.");
+    w(ctx.c.insetShadow, "{n} inset or unparsable shadow(s) were skipped.");
+    w(ctx.c.inlineRuns, "{n} text block(s) mix inline styles (bold/color/size); the styles are kept as text ranges.");
+    w(ctx.c.objectPosition, "{n} image(s) use object-position or object-fit values that are approximated.");
+    w(ctx.c.offscreen, "{n} off-screen element(s) (e.g. closed side drawers) were skipped.");
+    w(ctx.c.invisibleText, "{n} text(s) had a transparent color (gradient text?) and use their base color.");
+    w(ctx.c.decor, "{n} decorative cursor / loading element(s) were skipped.");
+    w(ctx.c.sticky, "{n} sticky/fixed element(s) were placed at their rendered position.");
+    return { root, assetRefs: [...ctx.assets], warnings, cssVars: collectCssVars(doc, win), title: doc.title || "", nodeCount: ctx.count, elOf: ctx.els };
+  }
+  function color(ctx, v) {
+    const p = parseColor(v);
+    if (p) return p;
+    if (!v || v === "none") return null;
+    try {
+      if (!ctx.canvas) {
+        const c = document.createElement("canvas");
+        c.width = c.height = 1;
+        ctx.canvas = c.getContext("2d", { willReadFrequently: true });
+      }
+      const g = ctx.canvas;
+      if (!g) return null;
+      g.clearRect(0, 0, 1, 1);
+      g.fillStyle = "#000";
+      g.fillStyle = v;
+      g.fillRect(0, 0, 1, 1);
+      const d = g.getImageData(0, 0, 1, 1).data;
+      return { r: d[0] / 255, g: d[1] / 255, b: d[2] / 255, a: d[3] / 255 };
+    } catch {
+      return null;
+    }
+  }
+  function readHints(cs) {
+    return {
+      display: cs.display,
+      flexDirection: cs.flexDirection,
+      justify: cs.justifyContent,
+      align: cs.alignItems,
+      wrap: cs.flexWrap !== "nowrap",
+      grow: parseFloat(cs.flexGrow) || 0,
+      position: cs.position
+    };
+  }
+  function parseLinearGradient(ctx, css, w, h) {
+    const inner = css.slice(css.indexOf("(") + 1, css.lastIndexOf(")"));
+    const parts = splitTopLevel(inner);
+    if (parts.length < 2) return null;
+    let angle = 180;
+    let i = 0;
+    const first = parts[0].trim();
+    const am = first.match(/^(-?[\d.]+)(deg|turn|rad|grad)$/);
+    if (am) {
+      const v = parseFloat(am[1]);
+      angle = am[2] === "deg" ? v : am[2] === "turn" ? v * 360 : am[2] === "rad" ? v * 180 / Math.PI : v * 0.9;
+      i = 1;
+    } else if (/^to\s/.test(first)) {
+      const d = first.replace(/^to\s+/, "").split(/\s+/);
+      const has = (k) => d.includes(k);
+      angle = has("top") && has("right") ? 45 : has("bottom") && has("right") ? 135 : has("bottom") && has("left") ? 225 : has("top") && has("left") ? 315 : has("top") ? 0 : has("right") ? 90 : has("left") ? 270 : 180;
+      i = 1;
+    }
+    const rad = angle * Math.PI / 180;
+    const L = Math.abs(w * Math.sin(rad)) + Math.abs(h * Math.cos(rad));
+    const raw = [];
+    for (; i < parts.length; i++) {
+      const m = parts[i].trim().match(/^(.*?)(?:\s+(-?[\d.]+(?:%|px)))?(?:\s+(-?[\d.]+(?:%|px)))?$/);
+      if (!m) return null;
+      const c = color(ctx, m[1].trim());
+      if (!c) return null;
+      const conv = (t) => t === void 0 ? null : t.endsWith("%") ? parseFloat(t) / 100 : L > 0 ? parseFloat(t) / L : 0;
+      raw.push({ color: c, pos: conv(m[2]) });
+      if (m[3] !== void 0) raw.push({ color: c, pos: conv(m[3]) });
+    }
+    if (raw.length < 2) return null;
+    if (raw[0].pos === null) raw[0].pos = 0;
+    if (raw[raw.length - 1].pos === null) raw[raw.length - 1].pos = 1;
+    for (let k = 1; k < raw.length - 1; k++) {
+      if (raw[k].pos !== null) continue;
+      let j = k;
+      while (raw[j].pos === null) j++;
+      const a = raw[k - 1].pos, b = raw[j].pos;
+      for (let q = k; q < j; q++) raw[q].pos = a + (b - a) * (q - k + 1) / (j - k + 1);
+    }
+    let last = 0;
+    const stops = raw.map((x) => {
+      last = Math.min(1, Math.max(last, x.pos));
+      return { pos: last, color: x.color };
+    });
+    return { kind: "linear", angle, stops };
+  }
+  function readBox(ctx, cs, r) {
+    const box = emptyBox();
+    const bg = color(ctx, cs.backgroundColor);
+    box.bg = bg && bg.a > 0.01 ? bg : null;
+    const bi = cs.backgroundImage;
+    if (bi && bi !== "none") {
+      const layers = [];
+      for (const part of splitTopLevel(bi)) {
+        const um = part.match(/^url\(\s*["']?(.*?)["']?\s*\)$/);
+        if (um) {
+          const size = cs.backgroundSize;
+          const scale = size === "contain" ? "FIT" : /repeat/.test(cs.backgroundRepeat) && size === "auto" && !/no-repeat/.test(cs.backgroundRepeat) ? "TILE" : "FILL";
+          layers.push({ kind: "image", src: um[1], scale });
+          if (!box.bgImage) box.bgImage = { src: um[1], scale };
+          ctx.assets.add(um[1]);
+        } else if (/^linear-gradient\(/.test(part)) {
+          const g = parseLinearGradient(ctx, part, r.width, r.height);
+          if (g) layers.push(g);
+          else bump(ctx, "gradient");
+        } else bump(ctx, "gradient");
+      }
+      if (layers.length) box.layers = layers;
+    }
+    const side = (w, st) => st === "none" || st === "hidden" ? 0 : parsePx(w);
+    box.border = [
+      side(cs.borderTopWidth, cs.borderTopStyle),
+      side(cs.borderRightWidth, cs.borderRightStyle),
+      side(cs.borderBottomWidth, cs.borderBottomStyle),
+      side(cs.borderLeftWidth, cs.borderLeftStyle)
+    ];
+    if (box.border.some((b) => b > 0)) {
+      const cols = [cs.borderTopColor, cs.borderRightColor, cs.borderBottomColor, cs.borderLeftColor];
+      const idx = box.border.findIndex((b) => b > 0);
+      box.borderColor = color(ctx, cols[idx]);
+    }
+    const rad = (v) => {
+      const first = v.split(" ")[0];
+      return first.endsWith("%") ? parseFloat(first) / 100 * Math.min(r.width, r.height) : parsePx(first);
+    };
+    const cap = Math.min(r.width, r.height) / 2;
+    box.radius = [rad(cs.borderTopLeftRadius), rad(cs.borderTopRightRadius), rad(cs.borderBottomRightRadius), rad(cs.borderBottomLeftRadius)].map((v) => r2(Math.min(v, cap || v)));
+    const sh = parseShadows(cs.boxShadow);
+    box.shadows = sh.shadows;
+    if (sh.skipped) bump(ctx, "insetShadow", sh.skipped);
+    box.clip = cs.overflowX !== "visible" || cs.overflowY !== "visible";
+    const mk = cs.getPropertyValue("mask-image") || cs.getPropertyValue("-webkit-mask-image");
+    const mm = mk && mk !== "none" ? mk.match(/url\(\s*["']?(.*?)["']?\s*\)/) : null;
+    if (mm) {
+      box.mask = { src: mm[1] };
+      ctx.assets.add(mm[1]);
+    }
+    box.opacity = Math.min(1, Math.max(0, parseFloat(cs.opacity)));
+    if (Number.isNaN(box.opacity)) box.opacity = 1;
+    if (cs.transform && cs.transform !== "none") bump(ctx, "transform");
+    if (cs.filter && cs.filter !== "none" || cs.backdropFilter && cs.backdropFilter !== "none" || cs.mixBlendMode && cs.mixBlendMode !== "normal") bump(ctx, "filter");
+    return box;
+  }
+  var hasVisual = (b) => !!(b.bg || b.bgImage || b.layers && b.layers.length || b.mask || b.border.some((x) => x > 0) || b.shadows.length);
+  var rel = (r, o) => ({ x: r2(r.left - o.left), y: r2(r.top - o.top), w: r2(r.width), h: r2(r.height) });
+  function toTitle(s) {
+    return s.replace(/[-_]+/g, " ").replace(/([a-z])([A-Z])/g, "$1 $2").replace(/\b\w/g, (c) => c.toUpperCase()).trim();
+  }
+  var SEMANTIC = {
+    header: "Header",
+    nav: "Nav",
+    main: "Main",
+    section: "Section",
+    footer: "Footer",
+    aside: "Sidebar",
+    article: "Article",
+    button: "Button",
+    a: "Link",
+    ul: "List",
+    ol: "List",
+    li: "List Item",
+    img: "Image",
+    p: "Paragraph",
+    form: "Form",
+    input: "Input",
+    textarea: "Textarea",
+    select: "Select",
+    svg: "Icon",
+    h1: "Heading 1",
+    h2: "Heading 2",
+    h3: "Heading 3",
+    h4: "Heading 4",
+    h5: "Heading 5",
+    h6: "Heading 6",
+    table: "Table",
+    label: "Label",
+    figure: "Figure"
+  };
+  function nameFor(ctx, el2, tag) {
+    const cls = (el2.getAttribute("class") || "").split(/\s+/).filter(Boolean)[0];
+    const id = el2.getAttribute("id");
+    if (ctx.naming === "original") return `${tag}${id ? "#" + id : ""}${cls ? "." + cls : ""}`;
+    const sem = SEMANTIC[tag];
+    const custom = id ? toTitle(id) : cls ? toTitle(cls) : "";
+    if (ctx.naming === "descriptive") return [sem, custom && custom !== sem ? custom : ""].filter(Boolean).join(" / ") || "Frame";
+    if (sem && !/^h[1-6]$/.test(tag) && tag !== "li") return sem;
+    return custom || sem || "Frame";
+  }
+  function inlineOnly(ctx, el2) {
+    for (const c of Array.from(el2.childNodes)) {
+      if (c.nodeType !== 1) continue;
+      const e = c;
+      const t = e.tagName.toLowerCase();
+      if (t === "br" || t === "wbr") continue;
+      if (REPLACED.has(t)) return false;
+      if (gcs(ctx, e).display !== "inline") return false;
+      if (!inlineOnly(ctx, e)) return false;
+    }
+    return true;
+  }
+  function collectText(ctx, node, cs) {
+    const pre = /^pre/.test(cs.whiteSpace);
+    const segs = [];
+    const rec = (n, parentCs) => {
+      if (n.nodeType === 3) {
+        segs.push({ t: n.nodeValue || "", cs: parentCs });
+        return;
+      }
+      if (n.nodeType !== 1) return;
+      const e = n;
+      const t = e.tagName.toLowerCase();
+      if (t === "br") {
+        segs.push({ t: "", cs: parentCs });
+        return;
+      }
+      if (SKIP.has(t)) return;
+      const ecs = gcs(ctx, e);
+      if (ecs.display === "none") return;
+      e.childNodes.forEach((c) => rec(c, ecs));
+    };
+    if (node.nodeType === 1) node.childNodes.forEach((c) => rec(c, cs));
+    else rec(node, cs);
+    let out = "";
+    const pieces = [];
+    for (const seg of segs) {
+      let t = seg.t;
+      if (t === "") t = "\n";
+      else if (!pre) {
+        t = t.replace(/[ \t\r\n\f]+/g, " ");
+        if (t.startsWith(" ") && (out === "" || out.endsWith(" ") || out.endsWith("\n"))) t = t.slice(1);
+      }
+      if (!t) continue;
+      const tt = seg.cs.textTransform;
+      if (tt === "uppercase") t = t.toUpperCase();
+      else if (tt === "lowercase") t = t.toLowerCase();
+      else if (tt === "capitalize") t = t.replace(/(^|[\s(])(\p{L})/gu, (_m, a, b) => a + b.toUpperCase());
+      pieces.push({ s: out.length, e: out.length + t.length, cs: seg.cs });
+      out += t;
+    }
+    if (!pre) {
+      while (out.endsWith(" ") || out.endsWith("\n")) out = out.slice(0, -1);
+    }
+    out = out.replace(/([\u2190-\u21FF\u2600-\u27BF])(?![\uFE0E\uFE0F])/g, "$1\uFE0E");
+    const key = (c) => [c.fontFamily, c.fontSize, c.fontWeight, c.fontStyle, c.color, c.textDecorationLine, c.letterSpacing].join("|");
+    const baseKey = key(cs);
+    const runs = [];
+    for (const p of pieces) {
+      if (p.s >= out.length) continue;
+      if (key(p.cs) === baseKey) continue;
+      runs.push({ s: p.s, e: Math.min(p.e, out.length), style: textStyle(ctx, p.cs) });
+    }
+    return { content: out, runs };
+  }
+  function textStyle(ctx, cs, alphaMul = 1) {
+    const stack = parseFamilies(cs.fontFamily);
+    const lh = cs.lineHeight === "normal" ? null : parsePx(cs.lineHeight, NaN);
+    const rtl = cs.direction === "rtl";
+    const ta = cs.textAlign;
+    const align = ta === "center" ? "CENTER" : ta === "justify" ? "JUSTIFIED" : ta === "right" || ta === "start" && rtl || ta === "end" && !rtl ? "RIGHT" : "LEFT";
+    let c = color(ctx, cs.webkitTextFillColor || cs.color) || { r: 0, g: 0, b: 0, a: 1 };
+    if (c.a < 0.05) {
+      c = color(ctx, cs.color) || c;
+      if (c.a < 0.05) {
+        c = { r: 0, g: 0, b: 0, a: 1 };
+        bump(ctx, "invisibleText");
+      }
+    }
+    const fw = parseInt(cs.fontWeight, 10);
+    return {
+      family: stack[0] || "Inter",
+      stack,
+      size: parsePx(cs.fontSize, 16),
+      weight: Number.isFinite(fw) ? fw : /bold/.test(cs.fontWeight) ? 700 : 400,
+      italic: /italic|oblique/.test(cs.fontStyle),
+      lineHeight: lh !== null && Number.isFinite(lh) ? lh : null,
+      letterSpacing: cs.letterSpacing === "normal" ? 0 : parsePx(cs.letterSpacing),
+      align,
+      decoration: /line-through/.test(cs.textDecorationLine) ? "STRIKETHROUGH" : /underline/.test(cs.textDecorationLine) ? "UNDERLINE" : "NONE",
+      color: { ...c, a: c.a * alphaMul }
+    };
+  }
+  function contentBox(r, cs) {
+    const l = parsePx(cs.borderLeftWidth) + parsePx(cs.paddingLeft), rr = parsePx(cs.borderRightWidth) + parsePx(cs.paddingRight);
+    const t = parsePx(cs.borderTopWidth) + parsePx(cs.paddingTop), b = parsePx(cs.borderBottomWidth) + parsePx(cs.paddingBottom);
+    return { x: r.left + l, w: Math.max(1, r.width - l - rr), top: r.top + t, h: Math.max(1, r.height - t - b) };
+  }
+  function hasRunVariation(ctx, el2, cs) {
+    if (!el2.children.length) return false;
+    for (const d of Array.from(el2.querySelectorAll("*"))) {
+      const s = gcs(ctx, d);
+      if (s.display === "none") continue;
+      if (s.color !== cs.color || s.fontWeight !== cs.fontWeight || s.fontSize !== cs.fontSize || s.fontStyle !== cs.fontStyle) return true;
+    }
+    return false;
+  }
+  function buildText(ctx, node, cs, cb, origin) {
+    var _a;
+    const col2 = collectText(ctx, node, cs);
+    const content = col2.content;
+    if (!content) return null;
+    const range = ctx.doc.createRange();
+    range.selectNodeContents(node);
+    const rects = Array.from(range.getClientRects()).filter((x2) => x2.width > 0.5 && x2.height > 0.5);
+    if (!rects.length) return null;
+    const left = Math.min(...rects.map((x2) => x2.left)), right = Math.max(...rects.map((x2) => x2.right));
+    const top = Math.min(...rects.map((x2) => x2.top)), bottom = Math.max(...rects.map((x2) => x2.bottom));
+    const fs = parsePx(cs.fontSize, 16);
+    const tops = rects.map((x2) => x2.top).sort((a, b) => a - b);
+    let lines = 1;
+    for (let i = 1; i < tops.length; i++) if (tops[i] - tops[i - 1] > fs * 0.6) lines++;
+    lines = Math.max(lines, (content.match(/\n/g) || []).length + 1);
+    const style = textStyle(ctx, cs);
+    const natH = (bottom - top) / lines;
+    const lineH = (_a = style.lineHeight) != null ? _a : natH;
+    const lc = parseInt(cs.getPropertyValue("-webkit-line-clamp") || cs.getPropertyValue("line-clamp") || "", 10);
+    const clamp2 = Number.isFinite(lc) && lc > 0 ? lc : cs.textOverflow === "ellipsis" && cs.overflowX !== "visible" && /nowrap|pre$/.test(cs.whiteSpace) ? 1 : 0;
+    const multiline = lines > 1 || clamp2 > 0;
+    const shownLines = clamp2 ? Math.min(lines, clamp2) : lines;
+    const y = top - (lineH - natH) / 2;
+    const x = multiline ? cb.x : left;
+    const w = multiline ? cb.w : right - left;
+    return makeNode({
+      id: `n${++ctx.seq}`,
+      kind: "text",
+      name: "",
+      tag: "#text",
+      rect: rel({ left: x, top: y, width: w, height: lineH * shownLines }, origin),
+      text: { content, style, multiline, ...clamp2 ? { clamp: clamp2 } : {}, ...col2.runs.length ? { runs: col2.runs } : {} },
+      hints: readHints(cs)
+    });
+  }
+  function pseudoNodes(ctx, el2, origin) {
+    var _a;
+    const res = { before: [], after: [] };
+    if (!ctx.pseudo) return res;
+    for (const which of ["::before", "::after"]) {
+      const pcs = ctx.win.getComputedStyle(el2, which);
+      const content = pcs.content;
+      if (!content || content === "none" || content === "normal" || pcs.display === "none") continue;
+      const m = content.match(/^["'](.*)["']$/s);
+      const str = m ? m[1].replace(/\\(["'])/g, "$1") : "";
+      if (pcs.position !== "absolute" && pcs.position !== "fixed") {
+        if (str || /url\(/.test(content)) bump(ctx, "pseudo");
+        continue;
+      }
+      let cb = el2;
+      if (pcs.position === "absolute") while (cb && gcs(ctx, cb).position === "static") cb = cb.parentElement;
+      const cbr = cb ? cb.getBoundingClientRect() : { left: 0, top: 0 };
+      const ccs = cb ? gcs(ctx, cb) : null;
+      const w = parsePx(pcs.width, NaN), h = parsePx(pcs.height, NaN), l = parsePx(pcs.left, NaN), t = parsePx(pcs.top, NaN);
+      if (!(w > 0 && h > 0) || !Number.isFinite(l) || !Number.isFinite(t)) {
+        bump(ctx, "pseudo");
+        continue;
+      }
+      const baseLeft = pcs.position === "fixed" ? 0 : cbr.left + (ccs ? parsePx(ccs.borderLeftWidth) : 0);
+      const baseTop = pcs.position === "fixed" ? 0 : cbr.top + (ccs ? parsePx(ccs.borderTopWidth) : 0);
+      const rect = { left: baseLeft + l, top: baseTop + t, width: w, height: h };
+      const box = readBox(ctx, pcs, rect);
+      const hasText = !!str.trim();
+      if (!hasVisual(box) && !hasText) continue;
+      if (ctx.count >= ctx.max) {
+        bump(ctx, "dropped");
+        continue;
+      }
+      ctx.count++;
+      const node = makeNode({ id: `n${++ctx.seq}`, kind: "frame", name: which, tag: which, rect: rel(rect, origin), box, hints: readHints(pcs), absolute: true });
+      if (hasText) {
+        const style = textStyle(ctx, pcs);
+        const lh = (_a = style.lineHeight) != null ? _a : style.size * 1.25;
+        const tn = makeNode({ id: `n${++ctx.seq}`, kind: "text", name: "", tag: "#text", rect: { x: 0, y: Math.max(0, (h - lh) / 2), w, h: lh }, text: { content: str, style, multiline: false }, hints: readHints(pcs) });
+        ctx.count++;
+        node.children = [tn];
+      }
+      (which === "::before" ? res.before : res.after).push(node);
+    }
+    return res;
+  }
+  var SHAPES = /* @__PURE__ */ new Set(["path", "circle", "rect", "ellipse", "line", "polyline", "polygon", "text", "tspan"]);
+  function prepareSvg(ctx, el2, cs, w, h) {
+    const clone = el2.cloneNode(true);
+    const o = [el2, ...Array.from(el2.querySelectorAll("*"))];
+    const c = [clone, ...Array.from(clone.querySelectorAll("*"))];
+    const bake = [["fill", "fill"], ["stroke", "stroke"], ["stroke-width", "stroke-width"], ["fill-opacity", "fill-opacity"], ["stroke-opacity", "stroke-opacity"], ["stroke-linecap", "stroke-linecap"], ["stroke-linejoin", "stroke-linejoin"], ["fill-rule", "fill-rule"], ["opacity", "opacity"]];
+    for (let i = 0; i < o.length && i < c.length; i++) {
+      const t = o[i].tagName.toLowerCase();
+      if (!SHAPES.has(t)) continue;
+      const scs = gcs(ctx, o[i]);
+      for (const [attr, prop] of bake) {
+        const v = scs.getPropertyValue(prop);
+        if (!v) continue;
+        if (/^url\(/.test(v) && attr === "fill") continue;
+        c[i].setAttribute(attr, v);
+      }
+    }
+    clone.querySelectorAll("script,foreignObject,style").forEach((x) => x.remove());
+    const vbAttr = el2.getAttribute("viewBox");
+    const vb = vbAttr ? vbAttr.split(/[\s,]+/).map(Number) : null;
+    clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+    clone.setAttribute("xmlns:xlink", "http://www.w3.org/1999/xlink");
+    clone.setAttribute("width", String(w));
+    clone.setAttribute("height", String(h));
+    if (!vbAttr) clone.setAttribute("viewBox", `0 0 ${w} ${h}`);
+    const vbW = vb && vb[2] ? vb[2] : w, vbH = vb && vb[3] ? vb[3] : h;
+    const oUses = Array.from(el2.querySelectorAll("use"));
+    const cUses = Array.from(clone.querySelectorAll("use"));
+    oUses.forEach((ou, i) => {
+      const cu = cUses[i];
+      if (!cu) return;
+      const ref = ou.getAttribute("href") || ou.getAttribute("xlink:href") || "";
+      const id = ref.startsWith("#") ? ref.slice(1) : "";
+      const target = id ? ctx.doc.getElementById(id) : null;
+      if (!target) {
+        cu.remove();
+        return;
+      }
+      const g = ctx.doc.createElementNS("http://www.w3.org/2000/svg", "g");
+      const ucs = gcs(ctx, ou);
+      g.setAttribute("fill", ucs.getPropertyValue("fill"));
+      if (ucs.getPropertyValue("stroke") !== "none") g.setAttribute("stroke", ucs.getPropertyValue("stroke"));
+      const x = parseFloat(ou.getAttribute("x") || "0") || 0, y = parseFloat(ou.getAttribute("y") || "0") || 0;
+      let tr = `translate(${x} ${y})`;
+      let kids = [target];
+      if (target.tagName.toLowerCase() === "symbol") {
+        const sv = (target.getAttribute("viewBox") || "").split(/[\s,]+/).map(Number);
+        const uw = parseFloat(ou.getAttribute("width") || "") || vbW, uh = parseFloat(ou.getAttribute("height") || "") || vbH;
+        if (sv.length === 4 && sv[2] > 0 && sv[3] > 0) {
+          const sc = Math.min(uw / sv[2], uh / sv[3]);
+          tr = `translate(${x + (uw - sv[2] * sc) / 2 - sv[0] * sc} ${y + (uh - sv[3] * sc) / 2 - sv[1] * sc}) scale(${sc})`;
+        }
+        kids = Array.from(target.children);
+      }
+      g.setAttribute("transform", tr);
+      for (const k of kids) {
+        const kc = k.cloneNode(true);
+        kc.removeAttribute("id");
+        g.appendChild(kc);
+      }
+      cu.replaceWith(g);
+    });
+    let defs = null;
+    for (let pass = 0; pass < 2; pass++) {
+      const html = clone.outerHTML;
+      const ids = /* @__PURE__ */ new Set();
+      for (const m of html.matchAll(/url\(#([\w.-]+)\)|href="#([\w.-]+)"/g)) ids.add(m[1] || m[2]);
+      for (const id of ids) {
+        if (clone.querySelector(`#${CSS.escape(id)}`)) continue;
+        const t = ctx.doc.getElementById(id);
+        if (!t) continue;
+        if (!defs) {
+          defs = ctx.doc.createElementNS("http://www.w3.org/2000/svg", "defs");
+          clone.insertBefore(defs, clone.firstChild);
+        }
+        defs.appendChild(t.cloneNode(true));
+      }
+    }
+    let out = new XMLSerializer().serializeToString(clone).replace(/currentColor/g, cs.color);
+    out = out.replace(/\son\w+="[^"]*"/gi, "");
+    return out;
+  }
+  function walkChildren(ctx, el2, origin) {
+    const out = [];
+    const cs = gcs(ctx, el2);
+    for (const child of Array.from(el2.childNodes)) {
+      if (child.nodeType === 1) out.push(...walkElement(ctx, child, origin));
+      else if (child.nodeType === 3 && (child.nodeValue || "").trim()) {
+        const cb = contentBox(el2.getBoundingClientRect(), cs);
+        const t = buildText(ctx, child, cs, cb, origin);
+        if (t) {
+          ctx.count++;
+          t.hints = { ...t.hints, display: "inline", position: "static", grow: 0 };
+          out.push(t);
+        }
+      }
+    }
+    if (out.some((n) => n.z)) out.map((n, i) => ({ n, i })).sort((a, b) => (a.n.z || 0) - (b.n.z || 0) || a.i - b.i).forEach((x, i) => {
+      out[i] = x.n;
+    });
+    return out;
+  }
+  function walkElement(ctx, el2, origin) {
+    const out = walkElementInner(ctx, el2, origin);
+    if (out.length === 1) {
+      const cs = gcs(ctx, el2);
+      const z = parseInt(cs.zIndex, 10);
+      if (Number.isFinite(z) && z !== 0 && (cs.position !== "static" || /flex|grid/.test(gcs(ctx, el2.parentElement || el2).display))) out[0].z = z;
+    }
+    if (ctx.resolveLink && out.length === 1) {
+      const lk = ctx.resolveLink(el2);
+      if (lk) out[0].link = lk;
+    }
+    return out;
+  }
+  function walkElementInner(ctx, el2, origin) {
+    var _a, _b;
+    const tag = el2.tagName.toLowerCase();
+    if (SKIP.has(tag)) return [];
+    const cs = gcs(ctx, el2);
+    if (cs.display === "none") {
+      bump(ctx, "hidden");
+      return [];
+    }
+    if ((cs.position === "fixed" || cs.position === "absolute") && (el2.getBoundingClientRect().left >= ctx.rootW - 1 || el2.getBoundingClientRect().right <= 1)) {
+      bump(ctx, "offscreen");
+      return [];
+    }
+    if ((cs.position === "fixed" || cs.position === "absolute") && /(^|[\s_-])(cur|cursor|preloader|page-loading|loader|loading-animation)([\s_-]|$)/i.test(typeof el2.className === "string" ? el2.className : "")) {
+      bump(ctx, "decor");
+      return [];
+    }
+    if (cs.display === "contents") return walkChildren(ctx, el2, origin);
+    if (cs.visibility === "hidden" || cs.visibility === "collapse") {
+      bump(ctx, "hidden");
+      return [];
+    }
+    if (parseFloat(cs.opacity) < 0.05 && cs.pointerEvents === "none") {
+      bump(ctx, "hidden");
+      return [];
+    }
+    const r = el2.getBoundingClientRect();
+    const hints = readHints(cs);
+    const absolute = hints.position === "absolute" || hints.position === "fixed";
+    if (hints.position === "sticky" || hints.position === "fixed") bump(ctx, "sticky");
+    if (r.width === 0 && r.height === 0 && !el2.children.length && !(el2.textContent || "").trim()) return [];
+    if (ctx.count >= ctx.max) {
+      bump(ctx, "dropped");
+      return [];
+    }
+    const name = nameFor(ctx, el2, tag);
+    const base = (kind, box2) => {
+      ctx.count++;
+      const nn = makeNode({ id: `n${++ctx.seq}`, kind, name, tag, rect: rel(r, origin), box: box2, hints, absolute });
+      ctx.els.set(nn.id, el2);
+      if (el2.classList.length) nn.cls = Array.from(el2.classList);
+      return nn;
+    };
+    if (tag === "svg") {
+      const n = base("svg", emptyBox());
+      n.svg = prepareSvg(ctx, el2, cs, r2(r.width), r2(r.height));
+      n.box.opacity = parseFloat(cs.opacity) || 1;
+      return [n];
+    }
+    const box = readBox(ctx, cs, r);
+    if (tag === "img") {
+      const n = base("image", box);
+      const img = el2;
+      n.src = img.currentSrc || img.src;
+      if (n.src) ctx.assets.add(n.src);
+      n.fit = cs.objectFit === "contain" || cs.objectFit === "scale-down" ? "FIT" : "FILL";
+      if (cs.objectFit === "none" || cs.objectFit === "fill" || cs.objectPosition && cs.objectPosition !== "50% 50%") bump(ctx, "objectPosition");
+      return [n];
+    }
+    if (tag === "input" || tag === "textarea" || tag === "select") {
+      const n = base("frame", box);
+      const type = tag === "input" ? el2.type : tag;
+      if (!["checkbox", "radio", "range", "file", "hidden", "color", "image"].includes(type)) {
+        let val2 = "", placeholder = false;
+        if (tag === "select") {
+          const s = el2;
+          val2 = ((_a = s.options[s.selectedIndex]) == null ? void 0 : _a.text) || "";
+        } else {
+          const f2 = el2;
+          val2 = f2.value || "";
+          if (!val2 && f2.placeholder) {
+            val2 = f2.placeholder;
+            placeholder = true;
+          }
+        }
+        if (type === "password" && val2 && !placeholder) val2 = "\u2022".repeat(val2.length);
+        if (val2.trim()) {
+          const cb = contentBox(r, cs);
+          const style = textStyle(ctx, cs, placeholder ? 0.55 : 1);
+          const lh = (_b = style.lineHeight) != null ? _b : style.size * 1.25;
+          const multi = tag === "textarea";
+          const top = multi ? cb.top : r.top + (r.height - lh) / 2;
+          const t = makeNode({
+            id: `n${++ctx.seq}`,
+            kind: "text",
+            name: "",
+            tag: "#text",
+            rect: rel({ left: cb.x, top, width: cb.w, height: multi ? Math.min(cb.h, lh * 4) : lh }, r),
+            text: { content: val2, style, multiline: multi },
+            hints: { ...emptyHintsFrom(hints), position: "static" }
+          });
+          ctx.count++;
+          n.children = [t];
+        }
+      }
+      return [n];
+    }
+    const textual = inlineOnly(ctx, el2) && (el2.textContent || "").trim().length > 0;
+    if (textual) {
+      const visual = hasVisual(box);
+      const t = buildText(ctx, el2, cs, contentBox(r, cs), visual ? { left: r.left, top: r.top } : origin);
+      if (t && hasRunVariation(ctx, el2, cs)) bump(ctx, "inlineRuns");
+      if (!visual) {
+        if (!t) return [];
+        ctx.count++;
+        t.hints = hints;
+        t.absolute = absolute;
+        ctx.els.set(t.id, el2);
+        t.tag = tag;
+        t.box.opacity = box.opacity;
+        t.name = "";
+        return [t];
+      }
+      const f2 = base("frame", box);
+      if (t) {
+        ctx.count++;
+        f2.children = [t];
+      }
+      const pe2 = pseudoNodes(ctx, el2, { left: r.left, top: r.top });
+      f2.children = [...pe2.before, ...f2.children, ...pe2.after];
+      return [f2];
+    }
+    const f = base("frame", box);
+    const pe = pseudoNodes(ctx, el2, { left: r.left, top: r.top });
+    f.children = [...pe.before, ...walkChildren(ctx, el2, { left: r.left, top: r.top }), ...pe.after];
+    if (!f.children.length && !hasVisual(box)) {
+      ctx.count--;
+      return [];
+    }
+    return [f];
+  }
+  function emptyHintsFrom(h) {
+    return { ...h, grow: 0, position: "static" };
+  }
+  function collectCssVars(doc, win) {
+    const out = {};
+    const cs = win.getComputedStyle(doc.documentElement);
+    for (const sheet of Array.from(doc.styleSheets)) {
+      let rules;
+      try {
+        rules = sheet.cssRules;
+      } catch {
+        continue;
+      }
+      for (const rule of Array.from(rules)) {
+        const r = rule;
+        if (r.type !== 1 || !/^(:root|html)$/.test(r.selectorText || "")) continue;
+        for (let i = 0; i < r.style.length; i++) {
+          const p = r.style[i];
+          if (p.startsWith("--")) out[p] = cs.getPropertyValue(p).trim();
+        }
+      }
+    }
+    return out;
+  }
+  function extractElementFromDoc(doc, win, el2, opts) {
+    const ctx = {
+      doc,
+      win,
+      seq: 0,
+      count: 0,
+      max: opts.maxNodes,
+      naming: opts.naming,
+      assets: /* @__PURE__ */ new Set(),
+      c: {},
+      canvas: null,
+      styles: /* @__PURE__ */ new WeakMap(),
+      runCache: /* @__PURE__ */ new WeakMap(),
+      pseudo: false,
+      els: /* @__PURE__ */ new Map(),
+      reveal: true,
+      rootW: 1e9,
+      resolveLink: opts.resolveLink
+    };
+    const pr = el2.parentElement ? el2.parentElement.getBoundingClientRect() : { left: 0, top: 0 };
+    const out = walkElement(ctx, el2, { left: pr.left, top: pr.top });
+    const n = out[0];
+    if (!n) return null;
+    n.rect.x = 0;
+    n.rect.y = 0;
+    n.absolute = false;
+    n.id = `v${n.id}`;
+    return n;
+  }
+
+  // src/utils/net.ts
+  var transport = null;
+  function describeError(e) {
+    if (e instanceof Error) return e.message || e.name;
+    if (typeof e === "string") return e;
+    if (e && typeof e === "object") {
+      const o = e;
+      for (const k of ["message", "error", "statusText", "reason"]) if (typeof o[k] === "string" && o[k]) return o[k];
+      try {
+        const j = JSON.stringify(e);
+        if (j && j !== "{}") return j.slice(0, 200);
+      } catch {
+      }
+    }
+    return String(e) === "[object Object]" ? "unknown network error (blocked by the site, offline, or the domain is not allowed)" : String(e);
+  }
+  var setTransport = (t) => {
+    transport = t;
+  };
+  async function direct(url, as) {
+    const ctrl = new AbortController();
+    const t = setTimeout(() => ctrl.abort(), 2e4);
+    try {
+      const res = await fetch(url, { signal: ctrl.signal, credentials: "omit" });
+      if (!res.ok) return { ok: false, status: res.status, finalUrl: res.url || url, error: `HTTP ${res.status}` };
+      return as === "text" ? { ok: true, status: res.status, finalUrl: res.url || url, text: await res.text() } : { ok: true, status: res.status, finalUrl: res.url || url, bytes: new Uint8Array(await res.arrayBuffer()) };
+    } catch (e) {
+      return { ok: false, status: 0, finalUrl: url, error: e instanceof Error && e.name === "AbortError" ? "timed out after 20 s" : describeError(e) };
+    } finally {
+      clearTimeout(t);
+    }
+  }
+  async function netFetch(url, as) {
+    let first = null;
+    if (transport) {
+      first = await transport(url, as);
+      if (first.ok) return first;
+    }
+    const second = await direct(url, as);
+    if (second.ok) return second;
+    if (first && second && !first.status && !second.status) return { ...second, error: `plugin network: ${first.error}; direct: ${second.error}` };
+    return first && first.status ? first : second.status ? second : first || second;
+  }
+
+  // src/parser/source.ts
+  function validateUrl(v) {
+    try {
+      const u = new URL(v.trim());
+      return u.protocol === "http:" || u.protocol === "https:" ? u : null;
+    } catch {
+      return null;
+    }
+  }
+  async function fetchHtml(url, proxyTemplate) {
+    const target = proxyTemplate.trim() ? proxyTemplate.replace("{url}", encodeURIComponent(url)) : url;
+    const r = await netFetch(target, "text");
+    if (!r.ok || r.text === void 0) {
+      const why = r.status ? `the server answered ${r.status}${r.status === 403 || r.status === 401 ? " (the site blocks automated access or needs a login)" : ""}` : r.error || "network error";
+      throw new Error(`Could not load ${url}: ${why}. You can also save the page (Ctrl+S) and use "Local file", or paste its HTML.`);
+    }
+    if (r.text.length > LIMITS.maxHtmlBytes) throw new Error("Page is larger than 80 MB");
+    return { html: r.text, finalUrl: proxyTemplate.trim() ? url : r.finalUrl || url };
+  }
+  function sanitizeHtml(html, baseUrl) {
+    const doc = new DOMParser().parseFromString(html, "text/html");
+    let removedScripts = 0;
+    let scriptText = "";
+    doc.querySelectorAll("script").forEach((s) => {
+      if (scriptText.length < 3e6) scriptText += (s.textContent || "") + "\n";
+      s.remove();
+      removedScripts++;
+    });
+    doc.querySelectorAll("noscript").forEach((n) => n.remove());
+    doc.querySelectorAll("iframe,object,embed,applet,frame,frameset").forEach((e) => e.remove());
+    doc.querySelectorAll('meta[http-equiv="refresh" i]').forEach((e) => e.remove());
+    doc.querySelectorAll("img[loading],iframe[loading]").forEach((e) => e.removeAttribute("loading"));
+    doc.querySelectorAll('link[rel~="preload" i],link[rel~="prefetch" i],link[rel~="modulepreload" i]').forEach((e) => e.remove());
+    doc.querySelectorAll("*").forEach((el2) => {
+      for (const a of Array.from(el2.attributes)) {
+        if (/^on/i.test(a.name)) {
+          if (/^onclick$/i.test(a.name)) el2.setAttribute("data-h2f-click", a.value.slice(0, 300));
+          el2.removeAttribute(a.name);
+        } else if ((a.name === "href" || a.name === "src") && /^\s*javascript:/i.test(a.value)) el2.removeAttribute(a.name);
+      }
+    });
+    if (baseUrl && !doc.querySelector("base")) {
+      const b = doc.createElement("base");
+      b.setAttribute("href", baseUrl);
+      doc.head.insertBefore(b, doc.head.firstChild);
+    }
+    return { html: "<!DOCTYPE html>" + doc.documentElement.outerHTML, removedScripts, scriptText };
+  }
+  var readText = (f) => new Promise((res, rej) => {
+    const r = new FileReader();
+    r.onload = () => res(String(r.result));
+    r.onerror = () => rej(r.error);
+    r.readAsText(f);
+  });
+  var readDataUrl = (f) => new Promise((res, rej) => {
+    const r = new FileReader();
+    r.onload = () => res(String(r.result));
+    r.onerror = () => rej(r.error);
+    r.readAsDataURL(f);
+  });
+  var baseName = (p) => decodeURIComponent(p.split(/[?#]/)[0].split("/").pop() || "").toLowerCase();
+  async function readLocalFiles(files) {
+    const htmlFile = files.find((f) => /\.html?$/i.test(f.name));
+    if (!htmlFile) throw new Error("Select an .html or .htm file (you can add its .css and image files in the same selection).");
+    if (htmlFile.size > LIMITS.maxHtmlBytes) throw new Error("HTML file is larger than 80 MB.");
+    if (files.length === 1) return { html: await readText(htmlFile), notes: [] };
+    const doc = new DOMParser().parseFromString(await readText(htmlFile), "text/html");
+    const byName = new Map(files.filter((f) => f !== htmlFile).map((f) => [f.name.toLowerCase(), f]));
+    const notes = [];
+    const isRemote = (u) => /^(https?:)?\/\//i.test(u) || u.startsWith("data:");
+    const cssToInline = async (css) => {
+      const urls = [...css.matchAll(/url\(\s*["']?([^"')]+)["']?\s*\)/g)];
+      for (const m of urls) {
+        if (isRemote(m[1])) continue;
+        const f = byName.get(baseName(m[1]));
+        if (f) css = css.split(m[0]).join(`url("${await readDataUrl(f)}")`);
+        else notes.push(`CSS asset not provided: ${m[1]}`);
+      }
+      return css;
+    };
+    for (const link of Array.from(doc.querySelectorAll('link[rel~="stylesheet" i]'))) {
+      const href = link.getAttribute("href") || "";
+      if (isRemote(href)) continue;
+      const f = byName.get(baseName(href));
+      if (f) {
+        const style = doc.createElement("style");
+        style.textContent = await cssToInline(await readText(f));
+        link.replaceWith(style);
+      } else notes.push(`Stylesheet not provided: ${href}`);
+    }
+    for (const img of Array.from(doc.querySelectorAll("img[src]"))) {
+      const src = img.getAttribute("src") || "";
+      if (isRemote(src)) continue;
+      const f = byName.get(baseName(src));
+      if (f) img.setAttribute("src", await readDataUrl(f));
+      else notes.push(`Image not provided: ${src}`);
+    }
+    for (const st of Array.from(doc.querySelectorAll("style"))) st.textContent = await cssToInline(st.textContent || "");
+    return { html: "<!DOCTYPE html>" + doc.documentElement.outerHTML, notes };
+  }
+  async function inlineLinkedStyles(html, baseUrl) {
+    const doc = new DOMParser().parseFromString(html, "text/html");
+    const links = Array.from(doc.querySelectorAll('link[rel~="stylesheet" i][href]'));
+    let inlined = 0, failed = 0;
+    await Promise.all(links.map(async (link) => {
+      try {
+        const abs = new URL(link.getAttribute("href") || "", baseUrl).href;
+        const res = await netFetch(abs, "text");
+        if (!res.ok || res.text === void 0) throw new Error(res.error || String(res.status));
+        let css = res.text;
+        if (css.length > 2e6) throw new Error("too large");
+        css = css.replace(/url\(\s*(["']?)(?!data:|https?:|\/\/|#)([^"')]+)\1\s*\)/g, (_m, q, u) => `url(${q}${new URL(u, abs).href}${q})`);
+        const st = doc.createElement("style");
+        st.textContent = css;
+        link.replaceWith(st);
+        inlined++;
+      } catch {
+        failed++;
+      }
+    }));
+    return { html: "<!DOCTYPE html>" + doc.documentElement.outerHTML, inlined, failed };
+  }
+
+  // src/parser/session.ts
+  var sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  var SKIP2 = /* @__PURE__ */ new Set(["script", "style", "link", "meta", "noscript", "head", "template", "title", "base"]);
+  var GENERIC_CLASS = /^(hidden|hide|show|shown|active|is-active|current|selected|open|visible|d-none|d-block|fade|in)$/i;
+  var toTitle2 = (s) => s.replace(/^(panel|page|view|tab|screen|section)[-_]?/i, "").replace(/[-_]+/g, " ").replace(/([a-z])([A-Z])/g, "$1 $2").replace(/\b\w/g, (c) => c.toUpperCase()).trim();
+  function lum(c) {
+    return 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
+  }
+  var Session = class _Session {
+    constructor(iframe, doc, win) {
+      this.iframe = iframe;
+      this.doc = doc;
+      this.win = win;
+      this.pages = /* @__PURE__ */ new Map();
+      this.styleBackup = [];
+      this.themeBackup = [];
+      this.detection = null;
+      this.overlays = /* @__PURE__ */ new Map();
+      this.overlayUndo = [];
+      this.pageTokens = /* @__PURE__ */ new Map();
+      // token -> page id
+      this.overlayTokens = /* @__PURE__ */ new Map();
+      // token -> overlay id
+      this.pageTitles = /* @__PURE__ */ new Map();
+      // lowercase title -> page id
+      this.removedScripts = 0;
+      this.scriptText = "";
+      this.tabSets = /* @__PURE__ */ new Map();
+      this.tabUndo = [];
+      this.tabTokens = /* @__PURE__ */ new Map();
+      // member id token -> tab label
+      this.prep = [];
+      this.vh = 900;
+      this.themeDefs = /* @__PURE__ */ new Map();
+      // ---------- interaction states (hover / focus / active / disabled) ----------
+      this.stateRules = 0;
+      this.statesReady = false;
+    }
+    static async open(html, width) {
+      const clean = sanitizeHtml(html);
+      const iframe = document.createElement("iframe");
+      iframe.setAttribute("sandbox", "allow-same-origin");
+      iframe.setAttribute("scrolling", "no");
+      iframe.style.cssText = `position:fixed;left:-100000px;top:0;width:${width}px;height:900px;border:0;visibility:hidden`;
+      iframe.srcdoc = clean.html;
+      const loaded = new Promise((res) => {
+        iframe.onload = () => res();
+      });
+      document.body.appendChild(iframe);
+      await Promise.race([loaded, sleep(4e4)]);
+      const doc = iframe.contentDocument, win = iframe.contentWindow;
+      if (!doc || !doc.body || !win) {
+        iframe.remove();
+        throw new Error("The page could not be rendered for measurement.");
+      }
+      try {
+        await Promise.race([doc.fonts ? doc.fonts.ready : Promise.resolve(), sleep(4e3)]);
+      } catch {
+      }
+      const pending = Array.from(doc.images).filter((i) => !i.complete).map((i) => new Promise((r) => {
+        i.onload = i.onerror = () => r();
+      }));
+      if (pending.length) await Promise.race([Promise.all(pending), sleep(6e3)]);
+      const kill = doc.createElement("style");
+      kill.textContent = "*,*::before,*::after{transition:none!important;scroll-behavior:auto!important;animation-delay:-3600s!important;animation-iteration-count:1!important;animation-fill-mode:forwards!important;animation-play-state:paused!important}html,body{scrollbar-width:none!important}::-webkit-scrollbar{display:none!important}";
+      doc.head.appendChild(kill);
+      const s = new _Session(iframe, doc, win);
+      s.removedScripts = clean.removedScripts;
+      s.scriptText = clean.scriptText;
+      return s;
+    }
+    close() {
+      this.iframe.remove();
+    }
+    // ---------- viewport ----------
+    setViewport(width, height) {
+      this.vh = height || 900;
+      this.iframe.style.width = `${width}px`;
+      this.iframe.style.height = `${this.vh}px`;
+    }
+    /**
+     * Makes the static layout match what a visitor sees at the top of the page and what a designer wants on the canvas:
+     * pinned scroll regions are collapsed, inner scroll containers are expanded, and fade-in start states are revealed.
+     */
+    prepare(reveal) {
+      this.prep.forEach((u) => u());
+      this.prep = [];
+      const body = this.doc.body, html = this.doc.documentElement;
+      const set = (el2, prop, v) => {
+        const old = el2.style.getPropertyValue(prop), pr = el2.style.getPropertyPriority(prop);
+        el2.style.setProperty(prop, v, "important");
+        this.prep.push(() => {
+          if (old) el2.style.setProperty(prop, old, pr);
+          else el2.style.removeProperty(prop);
+        });
+      };
+      const gc = (e) => this.win.getComputedStyle(e);
+      for (const e of [html, body]) {
+        const cs = gc(e);
+        if ((cs.overflowY === "hidden" || cs.overflowY === "auto" || cs.overflowY === "scroll") && e.scrollHeight > e.clientHeight + 8 && e !== html) {
+          set(e, "height", "auto");
+          set(e, "overflow", "visible");
+          set(html, "height", "auto");
+        }
+      }
+      const all = Array.from(body.querySelectorAll("*"));
+      for (const e of all) {
+        const cs = gc(e);
+        if ((cs.overflowY === "auto" || cs.overflowY === "scroll") && e.clientHeight > 0 && e.scrollHeight > e.clientHeight + 8) {
+          set(e, "height", "auto");
+          set(e, "max-height", "none");
+          set(e, "overflow", "visible");
+        }
+      }
+      for (const e of all) {
+        if (gc(e).position !== "sticky" || !e.parentElement || e.parentElement === body) continue;
+        const p = e.parentElement;
+        const eh = e.getBoundingClientRect().height;
+        const ph = p.getBoundingClientRect().height;
+        if (eh > 0 && ph > eh * 1.8) {
+          set(p, "height", `${Math.ceil(eh)}px`);
+          set(p, "min-height", "0");
+        }
+      }
+      for (const e of all) {
+        const cs = gc(e);
+        if (cs.animationName !== "none" && /infinite/.test(cs.animationIterationCount)) set(e, "animation-name", "none");
+      }
+      if (reveal) {
+        for (const e of all) {
+          const cs = gc(e);
+          if (parseFloat(cs.opacity) >= 0.05 || cs.display === "none" || cs.visibility === "hidden") continue;
+          if ((cs.position === "absolute" || cs.position === "fixed") && e.parentElement) {
+            const r = e.getBoundingClientRect();
+            const clash = Array.from(e.parentElement.children).some((sib) => {
+              if (sib === e) return false;
+              const sc = gc(sib);
+              if (parseFloat(sc.opacity) < 0.5 || sc.display === "none") return false;
+              const q = sib.getBoundingClientRect();
+              const ix = Math.max(0, Math.min(r.right, q.right) - Math.max(r.left, q.left));
+              const iy = Math.max(0, Math.min(r.bottom, q.bottom) - Math.max(r.top, q.top));
+              return r.width * r.height > 0 && ix * iy / (r.width * r.height) > 0.6;
+            });
+            if (clash) continue;
+          }
+          set(e, "opacity", "1");
+          if (cs.transform !== "none") set(e, "transform", "none");
+        }
+      }
+    }
+    // ---------- pages ----------
+    detect() {
+      if (this.detection) return this.detection;
+      const notes = [];
+      const pages = [];
+      const used = /* @__PURE__ */ new Set();
+      const visibleOf = (e) => this.win.getComputedStyle(e).display !== "none" && !e.hasAttribute("hidden");
+      const substantial = (e) => e.querySelectorAll("*").length >= 3 || (e.textContent || "").trim().length >= 20;
+      let n = 0;
+      let baseTitle = "";
+      const visMembers = /* @__PURE__ */ new Set();
+      let firstVis = null;
+      for (const parent2 of Array.from(this.doc.querySelectorAll("body, body *"))) {
+        if (SKIP2.has(parent2.tagName.toLowerCase()) || parent2.getClientRects().length === 0) continue;
+        const kids = Array.from(parent2.children).filter((k) => !SKIP2.has(k.tagName.toLowerCase()) && !used.has(k));
+        if (kids.length < 2) continue;
+        const buckets = /* @__PURE__ */ new Map();
+        for (const k of kids) {
+          const keys = Array.from(k.classList).filter((c) => !GENERIC_CLASS.test(c)).map((c) => `${k.tagName}.${c}`);
+          if (k.getAttribute("role") === "tabpanel") keys.push("tabpanel");
+          for (const key of keys) {
+            const b = buckets.get(key);
+            if (b) b.push(k);
+            else buckets.set(key, [k]);
+          }
+        }
+        let best = null;
+        for (const members of buckets.values()) {
+          if (members.length < 2) continue;
+          const vis2 = members.filter(visibleOf);
+          const hid = members.filter((m) => !visibleOf(m));
+          if (vis2.length !== 1 || !hid.length || !hid.every(substantial) || !substantial(vis2[0])) continue;
+          if (!best || members.length > best.length) best = members;
+        }
+        if (!best) continue;
+        const vis = best.find(visibleOf);
+        const display = this.win.getComputedStyle(vis).display;
+        best.forEach((m) => used.add(m));
+        const docH = Math.max(this.doc.documentElement.scrollHeight, 1);
+        if (vis.getBoundingClientRect().height / docH < 0.5 && docH > this.vh * 1.2) {
+          this.registerTabSet(best, vis, display);
+          continue;
+        }
+        visMembers.add(vis);
+        if (!firstVis) firstVis = vis;
+        if (!baseTitle) baseTitle = this.labelFor(vis, ++n);
+        for (const m of best) {
+          if (m === vis) continue;
+          const id = `p${this.pages.size + 1}`;
+          this.pages.set(id, { el: m, vis, display });
+          pages.push({ id, title: this.labelFor(m, ++n), isDefault: false });
+        }
+      }
+      const base = { id: "base", title: baseTitle || (this.doc.title || "").trim() || "Page", isDefault: true };
+      const allPages = [base, ...pages];
+      const overlays = this.detectOverlays(visMembers);
+      const tabSets = [...this.tabSets.entries()].map(([id, t]) => ({ id, title: t.title, labels: t.members.map((m) => m.label), defaultIndex: t.visible }));
+      this.detection = { jsHint: this.jsHint(), pages: allPages, overlays, themes: this.detectThemes(), tabSets, notes };
+      if (tabSets.length) notes.push(`Found ${tabSets.length} inner tab group(s); with "Design + components" they become components with one variant per tab.`);
+      this.buildLinkTokens(allPages, firstVis);
+      if (overlays.length) notes.push(`Found ${overlays.length} modal / popup element(s) that are hidden until opened.`);
+      if (pages.length) notes.push(`Found ${pages.length + 1} pages (panels that are hidden until a tab/nav item is clicked).`);
+      return this.detection;
+    }
+    registerTabSet(members, vis, display) {
+      const attrs = ["href", "data-tab", "data-target", "data-bs-target", "aria-controls", "data-h2f-click", "data-view", "data-panel", "data-page"];
+      const sel = attrs.map((a) => `[${a}]`).join(",");
+      const triggers = /* @__PURE__ */ new Map();
+      const triggerEls = [];
+      for (const m of members) {
+        const id2 = m.getAttribute("id");
+        if (!id2) continue;
+        for (const t of Array.from(this.doc.querySelectorAll(sel))) {
+          if (members.some((x) => x.contains(t))) continue;
+          if (attrs.some((a) => {
+            const v = t.getAttribute(a);
+            return !!v && (v === id2 || v === `#${id2}` || new RegExp(`['"#]${id2}['"]`).test(v));
+          })) {
+            triggers.set(m, t);
+            triggerEls.push(t);
+            break;
+          }
+        }
+      }
+      let container = members[0].parentElement;
+      const chain = (e) => {
+        const c = [];
+        for (let x = e; x; x = x.parentElement) c.push(x);
+        return c;
+      };
+      for (const e of [...members, ...triggerEls]) {
+        const ch = chain(e);
+        while (container && !ch.includes(container)) container = container.parentElement;
+      }
+      if (!container) container = members[0].parentElement;
+      const labels = members.map((m, i) => {
+        const t = triggers.get(m);
+        const txt = t && (t.textContent || "").replace(/\s+/g, " ").trim();
+        return txt && txt.length <= 40 ? txt : this.labelFor(m, i + 1);
+      });
+      const seen = /* @__PURE__ */ new Set();
+      labels.forEach((l, i) => {
+        let x = l, k = 2;
+        while (seen.has(x)) x = `${l} ${k++}`;
+        seen.add(x);
+        labels[i] = x;
+      });
+      const id = `ts${this.tabSets.size + 1}`;
+      const cls = Array.from(container.classList)[0];
+      const own = container.getAttribute("id");
+      this.tabSets.set(id, { container, members: members.map((el2, i) => ({ el: el2, label: labels[i], display: el2 === vis ? display : display })), visible: members.indexOf(vis), title: toTitle2(own || cls || "") || "Tabs" });
+      members.forEach((m, i) => {
+        const mid = m.getAttribute("id");
+        if (mid) this.tabTokens.set(mid.toLowerCase(), labels[i]);
+      });
+    }
+    /** Shows tab `index` of an inner tab set (restored by showTab(setId, null)). */
+    showTab(setId, index) {
+      this.tabUndo.forEach((u) => u());
+      this.tabUndo = [];
+      const t = this.tabSets.get(setId);
+      if (!t || index === null) return;
+      t.members.forEach((m, i) => {
+        const h = m.el;
+        const old = h.style.getPropertyValue("display"), pr = h.style.getPropertyPriority("display");
+        h.style.setProperty("display", i === index ? t.members[t.visible].display === "none" ? "block" : t.members[t.visible].display : "none", "important");
+        this.tabUndo.push(() => {
+          if (old) h.style.setProperty("display", old, pr);
+          else h.style.removeProperty("display");
+        });
+      });
+    }
+    /** The element of an inner tab set that gets componentised. */
+    tabContainer(setId) {
+      var _a, _b;
+      return (_b = (_a = this.tabSets.get(setId)) == null ? void 0 : _a.container) != null ? _b : null;
+    }
+    ownerOf(el2, visMembers) {
+      for (let p = el2.parentElement; p; p = p.parentElement) {
+        for (const [id, v] of this.pages) if (v.el === p) return id;
+        if (visMembers.has(p)) return "base";
+      }
+      return "base";
+    }
+    detectOverlays(visMembers) {
+      const NAME = /(modal|popup|pop-up|dialog|overlay|drawer|lightbox|offcanvas|popover)/i;
+      const INNER = /(content|card|body|header|footer|actions|title|close|backdrop|inner|wrapper|container|panel-)/i;
+      const own = (e) => {
+        const cs = this.win.getComputedStyle(e);
+        return cs.display === "none" || cs.visibility === "hidden" || cs.visibility === "collapse" || cs.opacity === "0" || e.hasAttribute("hidden") || e.tagName === "DIALOG" && !e.hasAttribute("open") || this.parkedOffscreen(e);
+      };
+      const cands = [];
+      for (const e of Array.from(this.doc.querySelectorAll("dialog,[role=dialog],[role=alertdialog],[aria-modal],[class],[id]"))) {
+        if (SKIP2.has(e.tagName.toLowerCase())) continue;
+        const names = [e.getAttribute("id") || "", ...Array.from(e.classList)];
+        const semantic = e.tagName === "ASIDE" && this.win.getComputedStyle(e).position === "fixed" || e.tagName === "DIALOG" || ["dialog", "alertdialog"].includes(e.getAttribute("role") || "") || e.hasAttribute("aria-modal");
+        const byName = names.some((t) => NAME.test(t) && !INNER.test(t.replace(NAME, "")));
+        if (!(semantic || byName) || !own(e)) continue;
+        if (e.querySelectorAll("*").length < 3 && (e.textContent || "").trim().length < 10) continue;
+        cands.push(e);
+      }
+      const top = cands.filter((c) => !cands.some((o) => o !== c && o.contains(c)));
+      const defs = [];
+      let n = 0;
+      for (const el2 of top) {
+        const id = `o${this.overlays.size + 1}`;
+        const owner = this.ownerOf(el2, visMembers);
+        this.overlays.set(id, { el: el2, owner });
+        const h = el2.querySelector("h1,h2,h3,h4,[class*=title]");
+        const ht = h && (h.textContent || "").replace(/\s+/g, " ").trim();
+        const title2 = el2.getAttribute("aria-label") || (ht && ht.length <= 40 ? ht : "") || toTitle2(el2.getAttribute("id") || "") || `Modal ${++n}`;
+        defs.push({ id, title: title2, ownerPageId: owner });
+      }
+      return defs;
+    }
+    /** A fixed panel parked outside the viewport (closed drawer / off-canvas menu). */
+    parkedOffscreen(e) {
+      const cs = this.win.getComputedStyle(e);
+      if (cs.position !== "fixed" && cs.position !== "absolute") return false;
+      const r = e.getBoundingClientRect();
+      return r.width > 0 && (r.left >= this.win.innerWidth - 1 || r.right <= 1 || r.top >= this.win.innerHeight - 1 || r.bottom <= 1);
+    }
+    /** Makes a hidden modal / popup visible (restored by showOverlay(null) or the next showPage). */
+    showOverlay(id) {
+      this.overlayUndo.forEach((u) => u());
+      this.overlayUndo = [];
+      const o = id ? this.overlays.get(id) : null;
+      if (!o) return;
+      const el2 = o.el;
+      const attrs = ["class", "style", "hidden", "open", "aria-hidden"].map((a) => [a, el2.getAttribute(a)]);
+      this.overlayUndo.push(() => attrs.forEach(([a, v]) => {
+        if (v === null) el2.removeAttribute(a);
+        else el2.setAttribute(a, v);
+      }));
+      const visible = () => {
+        const cs = this.win.getComputedStyle(el2);
+        return cs.display !== "none" && cs.visibility !== "hidden" && cs.opacity !== "0" && !this.parkedOffscreen(el2);
+      };
+      el2.removeAttribute("hidden");
+      el2.removeAttribute("aria-hidden");
+      if (el2.tagName === "DIALOG") el2.setAttribute("open", "");
+      if (visible()) return;
+      for (const c of ["visible", "open", "show", "shown", "active", "is-open", "is-active", "is-visible", "opened", "in"]) {
+        el2.classList.add(c);
+        if (visible()) return;
+        el2.classList.remove(c);
+      }
+      const pos = this.win.getComputedStyle(el2).position;
+      el2.style.setProperty("display", pos === "fixed" || pos === "absolute" ? "flex" : "block", "important");
+      el2.style.setProperty("visibility", "visible", "important");
+      el2.style.setProperty("opacity", "1", "important");
+      if (this.parkedOffscreen(el2)) {
+        el2.style.setProperty("transform", "none", "important");
+        el2.style.setProperty("translate", "none", "important");
+      }
+    }
+    buildLinkTokens(pages, firstVis) {
+      var _a, _b;
+      const add = (m, el2, id) => {
+        if (!el2) return;
+        const raw = el2.getAttribute("id") || "";
+        if (raw) {
+          for (const t of [raw, raw.split(/[-_]/).pop() || "", raw.replace(/^(panel|page|view|tab|screen|section|modal|popup|dialog)[-_]?/i, "")]) if (t) m.set(t.toLowerCase(), id);
+        }
+      };
+      for (const p of pages) {
+        this.pageTitles.set(p.title.toLowerCase(), p.id);
+        add(this.pageTokens, p.id === "base" ? firstVis : (_b = (_a = this.pages.get(p.id)) == null ? void 0 : _a.el) != null ? _b : null, p.id);
+      }
+      for (const [id, o] of this.overlays) {
+        add(this.overlayTokens, o.el, id);
+      }
+    }
+    /** Infers a prototype interaction (go to page / open modal / close) from nav attributes, handler text and labels. */
+    makeLinkResolver() {
+      const ATTRS = ["href", "data-tab", "data-page", "data-target", "data-bs-target", "data-modal", "data-open", "data-view", "data-panel", "data-section", "data-screen", "aria-controls", "data-h2f-click"];
+      const overlayEls = Array.from(this.overlays.values()).map((o) => o.el);
+      return (el2) => {
+        const tag = el2.tagName.toLowerCase();
+        for (const a of ATTRS) {
+          const v = el2.getAttribute(a);
+          if (!v) continue;
+          const cands = a === "data-h2f-click" ? Array.from(v.matchAll(/['"#]([\w-]{2,})['"]?/g)).map((m) => m[1]) : [v.replace(/^#/, "")];
+          for (const c of cands) {
+            const k = c.toLowerCase();
+            const tb = this.tabTokens.get(k);
+            if (tb) return { kind: "variant", target: tb };
+            const o = this.overlayTokens.get(k);
+            if (o) return { kind: "overlay", target: o };
+            const p = this.pageTokens.get(k);
+            if (p) return { kind: "page", target: p };
+          }
+        }
+        const interactive = tag === "a" || tag === "button" || el2.getAttribute("role") === "tab" || el2.getAttribute("role") === "button" || el2.getAttribute("role") === "menuitem" || tag === "li";
+        if (!interactive) return void 0;
+        const text = (el2.textContent || "").replace(/\s+/g, " ").trim();
+        if (overlayEls.some((o) => o.contains(el2)) && (el2.hasAttribute("data-dismiss") || el2.hasAttribute("data-bs-dismiss") || /close|cancel|dismiss/i.test(`${el2.className} ${el2.getAttribute("aria-label") || ""}`) || /^(×|✕|✖|x|close|cancel|بستن|لغو|انصراف)$/i.test(text))) return { kind: "close" };
+        if (text && text.length <= 40 && !overlayEls.some((o) => o.contains(el2))) {
+          const p = this.pageTitles.get(text.toLowerCase());
+          if (p) return { kind: "page", target: p };
+        }
+        return void 0;
+      };
+    }
+    /** Empty containers that the page's scripts fill in (e.g. a product grid): content that only exists when JavaScript runs. */
+    jsHint() {
+      if (!this.scriptText) return [];
+      const out = [];
+      for (const e of Array.from(this.doc.querySelectorAll("[id]"))) {
+        const id = e.getAttribute("id") || "";
+        if (id.length < 2 || e.children.length || (e.textContent || "").trim()) continue;
+        if (["SCRIPT", "STYLE", "SVG", "IMG", "I", "INPUT", "CANVAS", "VIDEO", "IFRAME", "PICTURE"].includes(e.tagName.toUpperCase())) continue;
+        if (this.scriptText.includes(`'${id}'`) || this.scriptText.includes(`"${id}"`) || this.scriptText.includes(`#${id}`)) out.push(id);
+        if (out.length >= 6) break;
+      }
+      return out;
+    }
+    labelFor(el2, n) {
+      var _a, _b;
+      const attr = el2.getAttribute("aria-label") || el2.getAttribute("data-title") || el2.getAttribute("data-name") || el2.getAttribute("title");
+      if (attr && attr.trim()) return attr.trim().slice(0, 40);
+      const id = el2.getAttribute("id") || "";
+      if (id) {
+        const tokens = [id, id.split(/[-_]/).pop() || "", id.replace(/^(panel|page|view|tab|screen|section)[-_]?/i, "")].filter(Boolean);
+        const sel = '[href^="#"],[aria-controls],[data-tab],[data-page],[data-target],[data-view],[data-panel],[data-section],[data-screen]';
+        for (const l of Array.from(this.doc.querySelectorAll(sel))) {
+          if (el2.contains(l)) continue;
+          const vals = [
+            (_a = l.getAttribute("href")) == null ? void 0 : _a.replace(/^#/, ""),
+            l.getAttribute("aria-controls"),
+            l.getAttribute("data-tab"),
+            l.getAttribute("data-page"),
+            (_b = l.getAttribute("data-target")) == null ? void 0 : _b.replace(/^#/, ""),
+            l.getAttribute("data-view"),
+            l.getAttribute("data-panel"),
+            l.getAttribute("data-section"),
+            l.getAttribute("data-screen")
+          ];
+          if (vals.some((v) => v && tokens.includes(v))) {
+            const t = (l.textContent || "").replace(/\s+/g, " ").trim();
+            if (t && t.length <= 40) return t;
+          }
+        }
+      }
+      const h = el2.querySelector("h1,h2,h3");
+      const ht = h && (h.textContent || "").replace(/\s+/g, " ").trim();
+      if (ht && ht.length <= 40) return ht;
+      return toTitle2(id || Array.from(el2.classList).find((c) => !GENERIC_CLASS.test(c)) || "") || `Page ${n}`;
+    }
+    /** Shows one detected page (or the default state for 'base'). */
+    showPage(id) {
+      this.showOverlay(null);
+      for (const b of this.styleBackup) {
+        if (b.display) b.el.style.setProperty("display", b.display, b.prio);
+        else b.el.style.removeProperty("display");
+      }
+      this.styleBackup = [];
+      const p = this.pages.get(id);
+      if (!p) return;
+      const set = (el2, v) => {
+        const h = el2;
+        this.styleBackup.push({ el: h, display: h.style.getPropertyValue("display"), prio: h.style.getPropertyPriority("display") });
+        h.style.setProperty("display", v, "important");
+      };
+      set(p.vis, "none");
+      set(p.el, p.display === "none" ? "block" : p.display);
+      p.el.removeAttribute("hidden");
+    }
+    // ---------- themes ----------
+    cssText() {
+      let css = Array.from(this.doc.querySelectorAll("style")).map((s) => s.textContent || "").join("\n");
+      for (const sh of Array.from(this.doc.styleSheets)) {
+        try {
+          css += Array.from(sh.cssRules).map((r) => r.cssText).join("\n");
+        } catch {
+        }
+      }
+      return css;
+    }
+    /** Finds every color theme the page can render: light/dark, plus any [data-theme=x] / .theme-x variants. */
+    detectThemes() {
+      const css = this.cssText();
+      const bgOf = (e) => parseColor(this.win.getComputedStyle(e).backgroundColor);
+      let bg = bgOf(this.doc.body);
+      if (!bg || bg.a < 0.05) bg = bgOf(this.doc.documentElement);
+      let isDark;
+      if (bg && bg.a >= 0.05) isDark = lum(bg) < 0.5;
+      else {
+        const t = parseColor(this.win.getComputedStyle(this.doc.body).color);
+        isDark = !!t && lum(t) > 0.6;
+      }
+      const primary = isDark ? "Dark" : "Light";
+      const KNOWN = /^(dark|light|sepia|night|day|midnight|contrast|high-contrast|amoled|dim|solarized)$/i;
+      const label = (raw) => raw.replace(/^(theme|mode)[-_]/i, "").replace(/[-_](theme|mode)$/i, "");
+      const title2 = (x) => x.replace(/[-_]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+      const defs = this.themeDefs;
+      defs.clear();
+      const add = (name, kind, cls, attr, word = "") => {
+        const d = defs.get(name) || { kind, classes: [], attrs: [], word };
+        if (cls && !d.classes.includes(cls)) d.classes.push(cls);
+        if (attr) d.attrs.push(attr);
+        if (!defs.has(name)) defs.set(name, d);
+      };
+      let m;
+      const rootCls = /(?:html|body|:root)\.([\w-]+)/gi;
+      while (m = rootCls.exec(css)) {
+        const l = label(m[1]);
+        if (KNOWN.test(l) || /(theme|mode)/i.test(m[1])) add(title2(l), "class", m[1]);
+      }
+      const bare = /(?:^|[\s,}])\.((?:theme[-_])?(?:dark|light)(?:[-_](?:mode|theme))?)(?![\w-])/gim;
+      while (m = bare.exec(css)) add(title2(label(m[1])), "class", m[1]);
+      const attrRe = /\[(data-[a-z-]*(?:theme|mode|color-scheme)|data-bs-theme)\s*=\s*["']?([\w-]+)["']?\]/gi;
+      while (m = attrRe.exec(css)) if (!/^(auto|system|default)$/i.test(m[2])) add(title2(m[2]), "attr", void 0, [m[1], m[2]]);
+      for (const w of ["dark", "light"]) if (new RegExp(`prefers-color-scheme\\s*:\\s*${w}`, "i").test(css)) add(title2(w), "media", void 0, void 0, w);
+      defs.delete(primary);
+      if (!defs.size) return [];
+      const out = [{ name: primary, primary: true, method: "default rendering" }];
+      for (const [name, d] of defs) out.push({ name, primary: false, method: d.kind === "class" ? `class .${d.classes[0]}` : d.kind === "attr" ? `[${d.attrs[0][0]}="${d.attrs[0][1]}"]` : "@media (prefers-color-scheme)" });
+      return out;
+    }
+    /** Switches the live document to a detected theme (null or the primary name restores the default look). */
+    applyTheme(name) {
+      this.themeBackup.forEach((u) => u());
+      this.themeBackup = [];
+      const d = name ? this.themeDefs.get(name) : null;
+      if (!d) return;
+      const targets = [this.doc.documentElement, this.doc.body];
+      if (d.kind === "media") {
+        const other = d.word === "dark" ? "light" : "dark";
+        for (const st of Array.from(this.doc.querySelectorAll("style"))) {
+          const orig = st.textContent || "";
+          if (!/prefers-color-scheme/i.test(orig)) continue;
+          st.textContent = orig.replace(new RegExp(`\\(\\s*prefers-color-scheme\\s*:\\s*${d.word}\\s*\\)`, "gi"), "(min-width:0px)").replace(new RegExp(`\\(\\s*prefers-color-scheme\\s*:\\s*${other}\\s*\\)`, "gi"), "(max-width:-1px)");
+          this.themeBackup.push(() => {
+            st.textContent = orig;
+          });
+        }
+        return;
+      }
+      const allClasses = /* @__PURE__ */ new Set();
+      this.themeDefs.forEach((x) => x.classes.forEach((c) => allClasses.add(c)));
+      for (const el2 of targets) {
+        const before = el2.getAttribute("class");
+        const attrBefore = new Map(d.attrs.map(([a]) => [a, el2.getAttribute(a)]));
+        allClasses.forEach((c) => el2.classList.remove(c));
+        d.classes.forEach((c) => el2.classList.add(c));
+        d.attrs.forEach(([a, v]) => el2.setAttribute(a, v));
+        this.themeBackup.push(() => {
+          if (before === null) el2.removeAttribute("class");
+          else el2.setAttribute("class", before);
+          attrBefore.forEach((v, a) => {
+            if (v === null) el2.removeAttribute(a);
+            else el2.setAttribute(a, v);
+          });
+        });
+      }
+    }
+    /** Copies every :hover/:focus/:active/:disabled rule into an attribute-based twin so a state can be forced from the DOM. */
+    enableStates() {
+      if (this.statesReady) return this.stateRules;
+      this.statesReady = true;
+      const RE = /:(hover|active|focus-visible|focus|disabled)(?![\w-])/;
+      const rewrite = (sel) => sel.split(",").map((p) => p.trim()).filter((p) => RE.test(p)).map((p) => p.replace(/:hover/g, '[data-h2f-s~="hover"]').replace(/:focus-visible/g, '[data-h2f-s~="focus"]').replace(/:focus(?![\w-])/g, '[data-h2f-s~="focus"]').replace(/:active/g, '[data-h2f-s~="active"]').replace(/:disabled/g, '[data-h2f-s~="disabled"]'));
+      let css = "";
+      const walkRules = (rules) => {
+        for (const r of Array.from(rules)) {
+          if (r.type === 1) {
+            const sr = r;
+            const sels = rewrite(sr.selectorText || "");
+            if (sels.length) {
+              css += `${sels.join(",")}{${sr.style.cssText}}
+`;
+              this.stateRules++;
+            }
+          } else if (r.type === 4) {
+            const before = css.length;
+            css += `@media ${r.conditionText}{`;
+            walkRules(r.cssRules);
+            css += "}\n";
+            if (css.length - before < 12 + r.conditionText.length) css = css.slice(0, before);
+          }
+        }
+      };
+      for (const sh of Array.from(this.doc.styleSheets)) {
+        try {
+          walkRules(sh.cssRules);
+        } catch {
+        }
+      }
+      if (css) {
+        const st = this.doc.createElement("style");
+        st.id = "h2f-states";
+        st.textContent = css;
+        this.doc.head.appendChild(st);
+      }
+      return this.stateRules;
+    }
+    /** Extracts `el` while forcing an interaction state (null = default look). */
+    extractElementState(el2, state2, naming) {
+      const had = el2.getAttribute("data-h2f-s");
+      const dis = el2.hasAttribute("disabled");
+      try {
+        if (state2) {
+          el2.setAttribute("data-h2f-s", state2);
+          if (state2 === "disabled" && /^(button|input|select|textarea)$/i.test(el2.tagName)) el2.setAttribute("disabled", "");
+        }
+        return extractElementFromDoc(this.doc, this.win, el2, { naming, maxNodes: 600, resolveLink: this.makeLinkResolver() });
+      } finally {
+        if (had === null) el2.removeAttribute("data-h2f-s");
+        else el2.setAttribute("data-h2f-s", had);
+        if (!dis) el2.removeAttribute("disabled");
+      }
+    }
+    /** Re-creates the page / modal / viewport that a frame was extracted in. */
+    setContext(c) {
+      this.showPage(c.pageId);
+      if (c.overlayId) this.showOverlay(c.overlayId);
+      this.setViewport(c.width, c.height);
+      this.prepare(true);
+    }
+    // ---------- extraction ----------
+    extract(opts) {
+      var _a;
+      this.setViewport(opts.width, opts.height);
+      this.prepare(opts.revealHidden !== false);
+      return extractFromDoc(this.doc, this.win, { ...opts, resolveLink: (_a = opts.resolveLink) != null ? _a : this.makeLinkResolver() }, this.removedScripts);
+    }
+  };
+
+  // src/parser/assets.ts
+  function decodeDataUrl(src) {
+    const m = src.match(/^data:([^;,]*)(;base64)?,(.*)$/s);
+    if (!m) return { kind: "error", message: "Malformed data URL" };
+    const mime = m[1] || "text/plain";
+    const raw = m[2] ? atob(decodeURIComponent(m[3])) : decodeURIComponent(m[3]);
+    if (/svg/.test(mime)) return { kind: "svg", svg: raw };
+    const bytes = new Uint8Array(raw.length);
+    for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+    if (bytes.length > LIMITS.maxAssetBytes) return { kind: "error", message: "Image larger than 10 MB" };
+    return { kind: "raster", bytes };
+  }
+  function peekSize(b) {
+    if (b[0] === 137 && b.length > 24) return [(b[16] << 24 | b[17] << 16 | b[18] << 8 | b[19]) >>> 0, (b[20] << 24 | b[21] << 16 | b[22] << 8 | b[23]) >>> 0];
+    if (b[0] === 71 && b.length > 10) return [b[6] | b[7] << 8, b[8] | b[9] << 8];
+    if (b[0] === 255 && b[1] === 216) {
+      let i = 2;
+      while (i + 9 < b.length) {
+        if (b[i] !== 255) {
+          i++;
+          continue;
+        }
+        const m = b[i + 1];
+        if (m >= 192 && m <= 195) return [b[i + 7] << 8 | b[i + 8], b[i + 5] << 8 | b[i + 6]];
+        i += 2 + (b[i + 2] << 8 | b[i + 3]);
+      }
+    }
+    return null;
+  }
+  async function normalizeRaster(bytes) {
+    const png = bytes[0] === 137 && bytes[1] === 80, jpg = bytes[0] === 255 && bytes[1] === 216, gif = bytes[0] === 71 && bytes[1] === 73;
+    const supported = png || jpg || gif;
+    const dim = peekSize(bytes);
+    if (supported && dim && Math.max(dim[0], dim[1]) <= 4096) return { kind: "raster", bytes };
+    let bmp;
+    try {
+      bmp = await createImageBitmap(new Blob([bytes]));
+    } catch {
+      return supported ? { kind: "raster", bytes } : { kind: "error", message: "Unsupported image format that the browser could not decode" };
+    }
+    try {
+      const max = Math.max(bmp.width, bmp.height);
+      if (supported && max <= 4096) return { kind: "raster", bytes };
+      const k = Math.min(1, 4096 / max);
+      const cv = document.createElement("canvas");
+      cv.width = Math.max(1, Math.round(bmp.width * k));
+      cv.height = Math.max(1, Math.round(bmp.height * k));
+      const g = cv.getContext("2d");
+      if (!g) return { kind: "error", message: "Canvas unavailable for image conversion" };
+      g.drawImage(bmp, 0, 0, cv.width, cv.height);
+      const blob = await new Promise((res) => cv.toBlob(res, "image/png"));
+      if (!blob) return { kind: "error", message: "Could not convert the image to PNG" };
+      return { kind: "raster", bytes: new Uint8Array(await blob.arrayBuffer()) };
+    } finally {
+      bmp.close();
+    }
+  }
+  async function loadOne(src) {
+    const r = await loadRaw(src);
+    return r.kind === "raster" ? normalizeRaster(r.bytes) : r;
+  }
+  async function loadRaw(src) {
+    try {
+      if (src.startsWith("data:")) return decodeDataUrl(src);
+      const isSvg = /\.svg(\?|#|$)/i.test(src);
+      const r = await netFetch(src, isSvg ? "text" : "bytes");
+      if (!r.ok) return { kind: "error", message: `Could not download (${r.error || r.status})` };
+      if (r.text !== void 0) return /<svg/i.test(r.text) ? { kind: "svg", svg: r.text } : { kind: "error", message: "Not an SVG file" };
+      const bytes = r.bytes;
+      if (bytes.length > LIMITS.maxAssetBytes) return { kind: "error", message: "Image larger than 10 MB" };
+      const head = String.fromCharCode(...bytes.slice(0, 5));
+      if (/^<(\?xml|svg)/i.test(head)) return { kind: "svg", svg: new TextDecoder().decode(bytes) };
+      return { kind: "raster", bytes };
+    } catch (e) {
+      return { kind: "error", message: e instanceof Error ? e.message : String(e) };
+    }
+  }
+  async function loadAssets(refs, onProgress, isCancelled) {
+    const out = {};
+    let i = 0, done = 0;
+    const worker = async () => {
+      while (i < refs.length && !isCancelled()) {
+        const src = refs[i++];
+        out[src] = await loadOne(src);
+        onProgress(++done, refs.length);
+      }
+    };
+    await Promise.all(Array.from({ length: Math.min(5, refs.length) }, worker));
+    return out;
+  }
+
+  // src/parser/prerender.ts
+  var GUARD = (nonce, settleMs) => `
+(function(){
+  var pm = window.parent.postMessage.bind(window.parent);
+  var me = document.currentScript; if (me && me.parentNode) me.parentNode.removeChild(me);
+  // Scroll-triggered reveals: report every observed element as visible right away.
+  window.IntersectionObserver = function(cb){
+    var self = this;
+    this.observe = function(el){ setTimeout(function(){ try { cb([{ target: el, isIntersecting: true, intersectionRatio: 1, boundingClientRect: el.getBoundingClientRect(), intersectionRect: el.getBoundingClientRect(), rootBounds: null, time: performance.now() }], self); } catch(e){} }, 30); };
+    this.unobserve = function(){}; this.disconnect = function(){}; this.takeRecords = function(){ return []; };
+  };
+  function cssText(){
+    var out = '';
+    try { for (var i = 0; i < document.styleSheets.length; i++) { var sh = document.styleSheets[i]; if (sh.ownerNode && sh.ownerNode.tagName === 'STYLE') { var t=''; for (var j=0;j<sh.cssRules.length;j++) t += sh.cssRules[j].cssText + '\\n'; sh.ownerNode.textContent = t; } } } catch(e){}
+    try { (document.adoptedStyleSheets||[]).forEach(function(sh){ var t=''; for (var j=0;j<sh.cssRules.length;j++) t += sh.cssRules[j].cssText + '\\n'; var st=document.createElement('style'); st.textContent=t; document.head.appendChild(st); }); } catch(e){}
+  }
+  function finish(){
+    window.scrollTo(0, 0);
+    setTimeout(function(){
+      cssText();
+      var html = '<!DOCTYPE html>' + document.documentElement.outerHTML;
+      pm({ h2fSnapshot: true, nonce: ${JSON.stringify(nonce)}, html: html }, '*');
+    }, 400);
+  }
+  window.addEventListener('load', function(){
+    setTimeout(function(){
+      var h = Math.max(document.documentElement.scrollHeight, document.body ? document.body.scrollHeight : 0), y = 0, step = Math.max(400, window.innerHeight * 0.8), n = 0;
+      (function go(){
+        window.scrollTo(0, y); window.dispatchEvent(new Event('scroll')); y += step; n++;
+        if (y < h && n < 40) setTimeout(go, 80); else finish();
+      })();
+    }, ${settleMs});
+  });
+})();`;
+  async function prerender(html, width, allowNetwork, timeoutMs = 25e3) {
+    const nonce = Math.random().toString(36).slice(2) + Date.now().toString(36);
+    const csp = `<meta http-equiv="Content-Security-Policy" content="default-src * data: blob: 'unsafe-inline' 'unsafe-eval'; ${allowNetwork ? "" : "connect-src 'none'; "}form-action 'none'; frame-src 'none'; object-src 'none'">`;
+    const guard = `<script>${GUARD(nonce, 1200)}<\/script>`;
+    const injected = /<head[^>]*>/i.test(html) ? html.replace(/<head([^>]*)>/i, `<head$1>${csp}${guard}`) : `<!DOCTYPE html><html><head>${csp}${guard}</head><body>${html}</body></html>`;
+    const iframe = document.createElement("iframe");
+    iframe.setAttribute("sandbox", "allow-scripts");
+    iframe.style.cssText = `position:fixed;left:-100000px;top:0;width:${width}px;height:900px;border:0;visibility:hidden`;
+    iframe.srcdoc = injected;
+    return new Promise((resolve) => {
+      let done = false;
+      const finish = (r) => {
+        if (done) return;
+        done = true;
+        window.removeEventListener("message", onMsg);
+        clearTimeout(timer);
+        iframe.remove();
+        resolve(r);
+      };
+      const onMsg = (e) => {
+        if (e.source !== iframe.contentWindow) return;
+        const d = e.data;
+        if (!d || d.h2fSnapshot !== true || d.nonce !== nonce || typeof d.html !== "string") return;
+        finish({ html: d.html, ok: true, note: `JavaScript ran in an isolated sandbox and the rendered page was captured (${Math.round(d.html.length / 1024)} KB).` });
+      };
+      window.addEventListener("message", onMsg);
+      const timer = setTimeout(() => finish({ html, ok: false, note: "The page did not finish running its JavaScript in time; the static HTML was used instead." }), timeoutMs);
+      document.body.appendChild(iframe);
+    });
+  }
+
+  // src/layout/infer.ts
+  function toleranceFor(o) {
+    const base = o.behavior === "strict" ? 1 : o.behavior === "hybrid" ? 3 : 8;
+    return o.strategy === "hybrid" ? Math.min(base, 3) : base;
+  }
+  var NONE = (reason) => ({
+    mode: "NONE",
+    dir: "VERTICAL",
+    gap: 0,
+    pad: [0, 0, 0, 0],
+    main: "MIN",
+    cross: "MIN",
+    confidence: "high",
+    deviation: 0,
+    hug: false,
+    reason
+  });
+  function applyLayout(root, o) {
+    const st = { auto: 0, none: 0, lowConfidence: 0, syntheticRows: 0, notes: [] };
+    visit(root, o, st, true);
+    return st;
+  }
+  function visit(n, o, st, isRoot) {
+    if (n.kind !== "frame") return;
+    if (!n.layout) decide(n, o, st, isRoot);
+    for (const c of n.children) visit(c, o, st, false);
+  }
+  function isFlexOrGrid(n) {
+    return /flex|grid/.test(n.hints.display);
+  }
+  function decide(n, o, st, isRoot) {
+    const flow = n.children.filter((c) => !c.absolute);
+    const abs = n.children.filter((c) => c.absolute);
+    const none = (why, note = false) => {
+      n.layout = NONE(why);
+      st.none++;
+      if (note) st.notes.push(`"${n.name}": ${why}`);
+    };
+    if (o.strategy === "absolute") return none("Preserve Position strategy");
+    if (flow.length === 0) return none("no in-flow children");
+    if (!o.convertFlexGrid && isFlexOrGrid(n)) return none("Flex/Grid conversion disabled", true);
+    if (abs.length && !o.overlays) return none("contains absolutely positioned children and overlay preservation is off", true);
+    const tol = toleranceFor(o);
+    const w = n.rect.w, h = n.rect.h;
+    const hint = { justify: n.hints.justify, align: n.hints.align };
+    const ordById = new Map(n.children.map((c, i) => [c.id, i]));
+    const rows = clusterRows(flow);
+    const rowFirst = rows.length === 1 && flow.length > 1;
+    const flexRow = /flex/.test(n.hints.display) && n.hints.flexDirection.startsWith("row");
+    const order = rowFirst || flexRow ? ["HORIZONTAL", "VERTICAL"] : ["VERTICAL", "HORIZONTAL"];
+    let res = null;
+    for (const d of order) {
+      res = tryAxis(w, h, flow, d, hint, tol);
+      if (res) break;
+    }
+    if (!res && rows.length > 1 && rows.some((r) => r.length > 1)) {
+      const rowNodes = rows.map((r, i) => r.length === 1 ? r[0] : makeRow(r, i));
+      const outer = tryAxis(w, h, rowNodes, "VERTICAL", { justify: "normal", align: "normal" }, tol);
+      if (outer) {
+        let ok = true;
+        const built = [];
+        for (const rn of rowNodes) {
+          if (rn.synthetic) {
+            const inner = tryAxis(
+              rn.rect.w,
+              rn.rect.h,
+              rn.children,
+              "HORIZONTAL",
+              { justify: n.hints.justify, align: n.hints.align },
+              tol
+            );
+            if (!inner) {
+              ok = false;
+              break;
+            }
+            rn.layout = finalize(inner.info, o);
+            rn.children = inner.sorted;
+            built.push(rn);
+          } else built.push(rn);
+        }
+        if (ok) {
+          const synth = built.filter((b) => b.synthetic).length;
+          st.syntheticRows += synth;
+          res = { info: outer.info, sorted: built };
+          st.notes.push(`"${n.name}": grid/wrapped layout rebuilt as ${synth} nested row frame(s)`);
+        }
+      }
+    }
+    if (!res) return none("layout could not be represented within tolerance; children keep absolute positions", true);
+    n.layout = finalize(res.info, o);
+    if (isRoot) n.layout.hug = false;
+    n.children = mergeAbsolute(res.sorted, abs, ordById);
+    st.auto++;
+    if (res.info.confidence !== "high") st.lowConfidence++;
+    if (res.info.deviation > 1) st.notes.push(`"${n.name}": approximate Auto Layout (\xB1${res.info.deviation.toFixed(1)}px)`);
+    if (o.mode === "responsive" && !n.layout.hug) markFill(n, res.sorted, n.layout);
+  }
+  function mergeAbsolute(flow, abs, ord) {
+    var _a;
+    if (!abs.length) return flow;
+    const ordOf = (n) => {
+      const o = ord.get(n.id);
+      if (o !== void 0) return o;
+      return n.children.length ? Math.min(...n.children.map(ordOf)) : 0;
+    };
+    const out = [...flow];
+    for (const a of [...abs].sort((x, y) => {
+      var _a2, _b;
+      return ((_a2 = ord.get(x.id)) != null ? _a2 : 0) - ((_b = ord.get(y.id)) != null ? _b : 0);
+    })) {
+      const ao = (_a = ord.get(a.id)) != null ? _a : 0;
+      let at = 0;
+      for (let i = 0; i < out.length; i++) if (ordOf(out[i]) < ao) at = i + 1;
+      out.splice(at, 0, a);
+    }
+    return out;
+  }
+  function finalize(info, o) {
+    return { ...info, hug: !o.preserveSizing };
+  }
+  function markFill(parent2, kids, L) {
+    const H = L.dir === "HORIZONTAL";
+    const [pt, pr, pb, pl] = L.pad;
+    const availCross = H ? parent2.rect.h - pt - pb : parent2.rect.w - pl - pr;
+    for (const k of kids) {
+      const crossSize = H ? k.rect.h : k.rect.w;
+      const fillMain = k.hints.grow > 0;
+      const fillCross = Math.abs(crossSize - availCross) <= 1.5 && kids.length >= 1 && availCross > 0;
+      if (fillMain || fillCross) {
+        k.fill = H ? { h: fillMain, v: fillCross } : { h: fillCross, v: fillMain };
+      }
+    }
+  }
+  function clusterRows(kids) {
+    const sorted = [...kids].sort((a, b) => a.rect.y - b.rect.y || a.rect.x - b.rect.x);
+    const rows = [];
+    let bottom = -Infinity;
+    for (const k of sorted) {
+      if (rows.length && k.rect.y < bottom - 1) {
+        rows[rows.length - 1].push(k);
+        bottom = Math.max(bottom, k.rect.y + k.rect.h);
+      } else {
+        rows.push([k]);
+        bottom = k.rect.y + k.rect.h;
+      }
+    }
+    return rows;
+  }
+  function makeRow(items, i) {
+    const x0 = Math.min(...items.map((c) => c.rect.x));
+    const y0 = Math.min(...items.map((c) => c.rect.y));
+    const x1 = Math.max(...items.map((c) => c.rect.x + c.rect.w));
+    const y1 = Math.max(...items.map((c) => c.rect.y + c.rect.h));
+    return makeNode({
+      kind: "frame",
+      name: `Row ${i + 1}`,
+      tag: "row",
+      synthetic: true,
+      rect: { x: x0, y: y0, w: x1 - x0, h: y1 - y0 },
+      box: emptyBox(),
+      children: items.map((c) => ({ ...c, rect: { ...c.rect, x: c.rect.x - x0, y: c.rect.y - y0 } }))
+    });
+  }
+  function tryAxis(w, h, kids, dir, hint, tol) {
+    const H = dir === "HORIZONTAL";
+    const ms = (n2) => H ? n2.rect.x : n2.rect.y;
+    const msz = (n2) => H ? n2.rect.w : n2.rect.h;
+    const cs = (n2) => H ? n2.rect.y : n2.rect.x;
+    const csz = (n2) => H ? n2.rect.h : n2.rect.w;
+    const P = H ? w : h, C = H ? h : w;
+    const sorted = [...kids].sort((a, b) => ms(a) - ms(b) || cs(a) - cs(b));
+    const n = sorted.length;
+    const gaps = [];
+    for (let i = 1; i < n; i++) {
+      const g = ms(sorted[i]) - (ms(sorted[i - 1]) + msz(sorted[i - 1]));
+      if (g < -1.5) return null;
+      gaps.push(Math.max(0, g));
+    }
+    let gap = 0;
+    let main = "MIN";
+    const L = Math.max(0, ms(sorted[0]));
+    const T = Math.max(0, P - (ms(sorted[n - 1]) + msz(sorted[n - 1])));
+    let padMS = L, padME = 0;
+    if (gaps.length) {
+      const mn = Math.min(...gaps), mx = Math.max(...gaps);
+      if (/space-between/.test(hint.justify) && n >= 2) {
+        main = "SPACE_BETWEEN";
+        gap = 0;
+        padMS = L;
+        padME = T;
+      } else if (mx - mn > tol) return null;
+      else gap = Math.round(gaps.reduce((a, b) => a + b, 0) / gaps.length);
+    }
+    if (main !== "SPACE_BETWEEN") {
+      if (Math.abs(L - T) <= 1.5 && L > 1 && /center/.test(hint.justify)) {
+        main = "CENTER";
+        padMS = padME = Math.round(Math.min(L, T));
+      } else if (L <= T) {
+        main = "MIN";
+        padMS = L;
+        padME = T;
+      } else {
+        main = "MAX";
+        padMS = L;
+        padME = T;
+      }
+    }
+    const hintC = /center/.test(hint.align) ? "CENTER" : /(end|right)/.test(hint.align) ? "MAX" : "MIN";
+    const cands = [hintC, ...["MIN", "CENTER", "MAX"].filter((a) => a !== hintC)];
+    const starts = sorted.map(cs);
+    const ends = sorted.map((k) => C - (cs(k) + csz(k)));
+    for (const cross of cands) {
+      let pS = 0, pE = 0;
+      if (cross === "MIN") {
+        pS = Math.max(0, Math.min(...starts));
+        pE = Math.max(0, Math.min(...ends));
+      } else if (cross === "MAX") {
+        pE = Math.max(0, Math.min(...ends));
+        pS = Math.max(0, Math.min(...starts));
+      } else pS = pE = Math.max(0, Math.min(...starts, ...ends));
+      const pad = H ? [pS, padME, pE, padMS] : [padMS, pE, padME, pS];
+      const info = {
+        mode: "AUTO",
+        dir,
+        gap,
+        pad: pad.map((v) => Math.round(v)),
+        main,
+        cross,
+        confidence: "high",
+        deviation: 0,
+        hug: false
+      };
+      const dev = deviation(info, sorted, w, h);
+      if (dev <= tol) {
+        info.deviation = Math.round(dev * 100) / 100;
+        info.confidence = dev <= 1 ? "high" : dev <= tol / 2 ? "medium" : "low";
+        return { info, sorted };
+      }
+    }
+    return null;
+  }
+  function deviation(info, sorted, w, h) {
+    const H = info.dir === "HORIZONTAL";
+    const P = H ? w : h, C = H ? h : w;
+    const [pt, pr, pb, pl] = info.pad;
+    const pMS = H ? pl : pt, pME = H ? pr : pb, pCS = H ? pt : pl, pCE = H ? pb : pr;
+    const sizes = sorted.map((k) => H ? k.rect.w : k.rect.h);
+    const total = sizes.reduce((a, b) => a + b, 0);
+    const n = sorted.length;
+    let gap = info.gap, start;
+    if (info.main === "SPACE_BETWEEN" && n > 1) {
+      gap = (P - pMS - pME - total) / (n - 1);
+      start = pMS;
+    } else {
+      const used = total + gap * (n - 1);
+      start = info.main === "MIN" ? pMS : info.main === "MAX" ? P - pME - used : pMS + (P - pMS - pME - used) / 2;
+    }
+    let dev = 0, pos = start;
+    sorted.forEach((k, i) => {
+      dev = Math.max(dev, Math.abs((H ? k.rect.x : k.rect.y) - pos));
+      pos += sizes[i] + gap;
+      const c = H ? k.rect.y : k.rect.x, cz = H ? k.rect.h : k.rect.w;
+      const exp = info.cross === "MIN" ? pCS : info.cross === "MAX" ? C - pCE - cz : pCS + (C - pCS - pCE - cz) / 2;
+      dev = Math.max(dev, Math.abs(c - exp));
+    });
+    return dev;
+  }
+
+  // src/layout/components.ts
+  function hash(s) {
+    let h = 5381;
+    for (let i = 0; i < s.length; i++) h = (h << 5) + h + s.charCodeAt(i) | 0;
+    return (h >>> 0).toString(36);
+  }
+  var r22 = (n) => Math.round(n / 8) * 8;
+  function signatures(root, memo = /* @__PURE__ */ new Map()) {
+    const visit2 = (n) => {
+      const hit = memo.get(n);
+      if (hit) return hit;
+      const b = n.box;
+      let sig;
+      let size = 1;
+      if (n.kind === "text") {
+        const s = n.text.style;
+        sig = "T" + hash(JSON.stringify([s.family, s.size, s.weight, s.italic, s.align, s.lineHeight]));
+      } else if (n.kind === "image") {
+        sig = "I" + hash(JSON.stringify([r22(n.rect.w), r22(n.rect.h), b.radius, b.border, n.fit]));
+      } else if (n.kind === "svg") {
+        sig = "S" + hash(n.svg || "");
+      } else {
+        const L = n.layout;
+        const ls = L ? `${L.mode}${L.dir}${Math.round(L.gap / 4)}${Math.round(L.pad[0] / 4)},${Math.round(L.pad[3] / 4)}${L.main}${L.cross}` : "-";
+        const kids = n.children.map(visit2);
+        size += kids.reduce((a, k) => a + k.size, 0);
+        const leafish = n.children.length > 0 && n.children.every((k) => k.kind === "text" || k.kind === "svg" || k.kind === "image" && k.rect.w <= 48);
+        sig = "F" + hash(JSON.stringify([b.radius, b.clip, leafish ? 0 : r22(n.rect.w), leafish ? 0 : r22(n.rect.h), ls, n.absolute ? 1 : 0]) + kids.map((k) => k.sig).join(","));
+      }
+      const out = { sig, size };
+      memo.set(n, out);
+      return out;
+    };
+    visit2(root);
+    return memo;
+  }
+  function detectComponents(roots, min, keyPrefix = "") {
+    const st = { masters: 0, instances: 0 };
+    const memo = /* @__PURE__ */ new Map();
+    roots.forEach((r) => signatures(r, memo));
+    const MAX_SHARE = 0.3;
+    const eligible = (n, area) => {
+      if (n.component || n.kind !== "frame" || n.absolute || n.synthetic) return false;
+      if (n.rect.w * n.rect.h > area * MAX_SHARE) return false;
+      const m = memo.get(n);
+      const visual = n.box.bg !== null || n.box.borderColor !== null || n.box.radius.some((r) => r > 0) || n.box.shadows.length > 0 || !!(n.box.layers && n.box.layers.length);
+      return visual && n.children.length >= 1 && m.size >= 2 || m.size >= 5;
+    };
+    const areaOf = (r) => Math.max(1, r.rect.w * r.rect.h);
+    const counts = /* @__PURE__ */ new Map();
+    const sizeOfSig = /* @__PURE__ */ new Map();
+    const count = (n, area) => {
+      if (eligible(n, area)) {
+        const m = memo.get(n);
+        counts.set(m.sig, (counts.get(m.sig) || 0) + 1);
+        sizeOfSig.set(m.sig, m.size);
+      }
+      n.children.forEach((c) => count(c, area));
+    };
+    roots.forEach((r) => count(r, areaOf(r)));
+    const MAX_COMPONENTS = 40;
+    const ranked = [...counts.entries()].filter(([, c]) => c >= min).map(([sig, c]) => ({ sig, score: c * Math.min(10, sizeOfSig.get(sig) || 1) })).sort((a, b) => b.score - a.score);
+    const keep = new Set(ranked.slice(0, MAX_COMPONENTS).map((r) => r.sig));
+    for (const sig of [...counts.keys()]) if (!keep.has(sig)) counts.set(sig, 0);
+    const keys = /* @__PURE__ */ new Map();
+    const assigned = [];
+    let seq = 0;
+    const assign = (n, area, isRoot) => {
+      if (n.component) return;
+      if (!isRoot && eligible(n, area)) {
+        const s = memo.get(n).sig;
+        if ((counts.get(s) || 0) >= min) {
+          let key = keys.get(s);
+          if (!key) {
+            key = `${keyPrefix}c${++seq}`;
+            keys.set(s, key);
+            n.component = { key, role: "master" };
+          } else n.component = { key, role: "instance" };
+          assigned.push(n);
+        }
+      }
+      n.children.forEach((c) => assign(c, area, false));
+    };
+    roots.forEach((r) => assign(r, areaOf(r), true));
+    const per = /* @__PURE__ */ new Map();
+    assigned.forEach((n) => {
+      const g = per.get(n.component.key);
+      if (g) g.push(n);
+      else per.set(n.component.key, [n]);
+    });
+    for (const g of per.values()) {
+      if (g.length >= min) {
+        st.masters++;
+        st.instances += g.length - 1;
+      } else g.forEach((n) => {
+        delete n.component;
+      });
+    }
+    return st;
+  }
+
+  // src/fonts/fonts.ts
+  var WEIGHTS = [
+    [100, ["thin", "hairline"]],
+    [200, ["extralight", "ultralight"]],
+    [300, ["light"]],
+    [400, ["regular", "normal", "book", "roman", ""]],
+    [500, ["medium"]],
+    [600, ["semibold", "demibold"]],
+    [700, ["bold"]],
+    [800, ["extrabold", "ultrabold"]],
+    [900, ["black", "heavy"]]
+  ];
+  function weightName(weight) {
+    const w = Math.min(900, Math.max(100, Math.round(weight / 100) * 100));
+    const n = WEIGHTS.find(([x]) => x === w)[1][0] || "regular";
+    return n.charAt(0).toUpperCase() + n.slice(1);
+  }
+  function findFamily(available, name) {
+    if (available[name]) return name;
+    const lower = name.toLowerCase();
+    for (const k of Object.keys(available)) if (k.toLowerCase() === lower) return k;
+    return null;
+  }
+  var GENERIC = /* @__PURE__ */ new Set(["serif", "sans-serif", "monospace", "cursive", "fantasy", "system-ui", "ui-sans-serif", "ui-serif", "ui-monospace", "-apple-system", "blinkmacsystemfont"]);
+  function collectUsedFonts(texts) {
+    const map = /* @__PURE__ */ new Map();
+    for (const t of texts) {
+      let u = map.get(t.family);
+      if (!u) {
+        u = { family: t.family, stack: t.stack, nodes: 0, variants: [] };
+        map.set(t.family, u);
+      }
+      u.nodes++;
+      if (!u.variants.some((v) => v.weight === t.weight && v.italic === t.italic)) u.variants.push({ weight: t.weight, italic: t.italic });
+    }
+    return [...map.values()].sort((a, b) => b.nodes - a.nodes);
+  }
+  function suggestReplacement(f, available, fallback) {
+    for (const s of f.stack) {
+      if (GENERIC.has(s.toLowerCase())) continue;
+      const hit = findFamily(available, s);
+      if (hit) return { family: hit, reason: hit === f.family ? "available" : "next family in CSS font stack" };
+    }
+    const stackText = f.stack.join(",").toLowerCase();
+    const generic = /monospace|ui-monospace/.test(stackText) ? ["Roboto Mono", "Courier New", "Menlo"] : /(^|,)\s*serif/.test(stackText) ? ["Georgia", "Times New Roman", "Noto Serif"] : [];
+    for (const g of generic) {
+      const hit = findFamily(available, g);
+      if (hit) return { family: hit, reason: "generic family match" };
+    }
+    const fb = findFamily(available, fallback) || findFamily(available, "Inter") || Object.keys(available)[0] || "Inter";
+    return { family: fb, reason: "default fallback" };
+  }
+
+  // src/variables/tokens.ts
+  var ROLES = ["background", "text", "border"];
+  var RANK = ["primary", "secondary", "tertiary"];
+  var CSS_PROP = { background: "background-color", text: "color", border: "border-color" };
+  function extractTokens(roots, opts) {
+    var _a;
+    const rootList = Array.isArray(roots) ? roots : [roots];
+    const colors = /* @__PURE__ */ new Map();
+    const spacing = /* @__PURE__ */ new Map(), radius = /* @__PURE__ */ new Map(), sizes = /* @__PURE__ */ new Map();
+    const styles = /* @__PURE__ */ new Map();
+    const effects = /* @__PURE__ */ new Map();
+    const addColor = (c, role) => {
+      if (!c || c.a < 0.01) return;
+      const key = toHex(c);
+      let e = colors.get(key);
+      if (!e) {
+        e = { value: c, roles: { background: 0, text: 0, border: 0 } };
+        colors.set(key, e);
+      }
+      e.roles[role]++;
+    };
+    const inc = (m, v) => {
+      if (v > 0 && Number.isFinite(v)) m.set(v, (m.get(v) || 0) + 1);
+    };
+    const visitNode = (n) => {
+      if (n.kind === "text" && n.text) {
+        const s = n.text.style;
+        addColor(s.color, "text");
+        inc(sizes, Math.round(s.size));
+        const key = [s.family, Math.round(s.size), s.weight, s.italic, s.lineHeight && Math.round(s.lineHeight), s.letterSpacing, s.decoration].join("|");
+        const ex = styles.get(key);
+        if (ex) ex.uses++;
+        else styles.set(key, {
+          key,
+          family: s.family,
+          size: s.size,
+          weight: s.weight,
+          italic: s.italic,
+          lineHeight: s.lineHeight,
+          letterSpacing: s.letterSpacing,
+          decoration: s.decoration,
+          uses: 1,
+          name: `Imported/${Math.round(s.size)}px ${weightName(s.weight)}${s.italic ? " Italic" : ""}`
+        });
+      }
+      if (n.box.shadows.length) {
+        const key = JSON.stringify(n.box.shadows.map((x) => [x.x, x.y, x.blur, x.spread, toHex(x.color)]));
+        const e = effects.get(key);
+        if (e) e.uses++;
+        else effects.set(key, { key, shadows: n.box.shadows, uses: 1, name: "" });
+      }
+      addColor(n.box.bg, "background");
+      if (n.box.border.some((b) => b > 0)) addColor(n.box.borderColor, "border");
+      new Set(n.box.radius.filter((r) => r > 0 && r <= 200).map(Math.round)).forEach((r) => inc(radius, r));
+      if (n.layout && n.layout.mode === "AUTO") {
+        n.layout.pad.forEach((p) => inc(spacing, Math.round(p)));
+        inc(spacing, Math.round(n.layout.gap));
+      }
+    };
+    rootList.forEach((r) => walk(r, visitNode));
+    const sourceNames = /* @__PURE__ */ new Map();
+    for (const [name, val2] of Object.entries(opts.cssVars)) {
+      const c = parseColor(val2);
+      if (c && c.a > 0.01 && !sourceNames.has(toHex(c))) sourceNames.set(toHex(c), name.replace(/^--/, ""));
+    }
+    const buckets = { background: [], text: [], border: [] };
+    for (const [key, e] of colors) {
+      const role = ROLES.reduce((best, r) => e.roles[r] > e.roles[best] ? r : best, "background");
+      buckets[role].push({ key, value: e.value, total: e.roles.background + e.roles.text + e.roles.border });
+    }
+    const colorTokens = [];
+    for (const role of ROLES) {
+      buckets[role].sort((a, b) => b.total - a.total);
+      buckets[role].forEach((b, i) => {
+        const rank = role === "border" ? i === 0 ? "default" : i === 1 ? "strong" : `n${i + 1}` : RANK[i] || `n${i + 1}`;
+        const src = sourceNames.get(b.key);
+        let name = `color/${role}/${rank}`;
+        if (opts.naming === "css") name = `${CSS_PROP[role]}/${i + 1}`;
+        else if (opts.naming === "source" && src) name = `source/${src}`;
+        colorTokens.push({ key: b.key, value: b.value, role, name, uses: b.total, origin: src ? "source" : "inferred", sourceName: src, alts: opts.alts ? Object.fromEntries(Object.entries(opts.alts).flatMap(([t, m]) => m.get(b.key) ? [[t, m.get(b.key)]] : [])) : void 0 });
+      });
+    }
+    const floats = [];
+    const addFloats = (m, kind, minUses, cap2, prefix) => {
+      [...m.entries()].filter(([, u]) => u >= minUses).sort((a, b) => b[1] - a[1]).slice(0, cap2).sort((a, b) => a[0] - b[0]).forEach(([value, uses]) => floats.push({ key: `${kind}:${value}`, kind, value, uses, name: `${prefix}/${value}` }));
+    };
+    const css = opts.naming === "css";
+    const mu = (_a = opts.minUses) != null ? _a : 2;
+    const cap = mu === 1 ? 60 : 14;
+    addFloats(spacing, "spacing", mu, cap, css ? "padding" : "spacing");
+    addFloats(radius, "radius", mu, cap, css ? "border-radius" : "radius");
+    addFloats(sizes, "fontSize", 1, 12, css ? "font-size" : "typography/size");
+    const textStyles = [...styles.values()].filter((s) => s.uses >= 2).sort((a, b) => b.uses - a.uses).slice(0, 20);
+    const effectTokens = [...effects.values()].filter((e) => e.uses >= 2).sort((a, b) => b.uses - a.uses).slice(0, 10);
+    effectTokens.forEach((e, i) => {
+      e.name = `effect/shadow-${i + 1}`;
+    });
+    return { colors: colorTokens, floats, textStyles, effects: effectTokens };
+  }
+
+  // src/converter/analyze.ts
+  function layoutOptions(c) {
+    return {
+      strategy: c.layoutStrategy,
+      behavior: c.autoLayoutBehavior,
+      mode: c.sizing === "flexible" ? "responsive" : "visual",
+      convertFlexGrid: c.convertFlexGrid,
+      overlays: c.absoluteOverlays,
+      preserveSizing: c.preserveSizing
+    };
+  }
+  function analyze(roots, c, cssVars, alts, themeOf) {
+    const layout = { auto: 0, none: 0, lowConfidence: 0, syntheticRows: 0, notes: [] };
+    for (const r of roots) {
+      const s = applyLayout(r, layoutOptions(c));
+      layout.auto += s.auto;
+      layout.none += s.none;
+      layout.lowConfidence += s.lowConfidence;
+      layout.syntheticRows += s.syntheticRows;
+      layout.notes.push(...s.notes.slice(0, 20));
+    }
+    const notes = [...new Set(layout.notes)].slice(0, 30);
+    let components = null;
+    if (c.importType === "components") {
+      components = { masters: 0, instances: 0 };
+      const themes = [...new Set(roots.map((_, i) => {
+        var _a;
+        return (_a = themeOf == null ? void 0 : themeOf[i]) != null ? _a : "";
+      }))];
+      themes.forEach((t, ti) => {
+        const subset = roots.filter((_, i) => {
+          var _a;
+          return ((_a = themeOf == null ? void 0 : themeOf[i]) != null ? _a : "") === t;
+        });
+        const st = detectComponents(subset, 2, ti === 0 ? "" : `t${ti}-`);
+        components.masters += st.masters;
+        components.instances += st.instances;
+      });
+      if (!components.masters) notes.push("Components: no repeated identical structures were found, so nothing was converted.");
+    }
+    const wantFigma = c.variableMode === "figma";
+    const tokens = c.extractTokens ? extractTokens(roots, { naming: c.variableNaming, cssVars, minUses: wantFigma ? 1 : 2, alts }) : { colors: [], floats: [], textStyles: [], effects: [] };
+    return { layout, components, tokens, notes };
+  }
+
+  // src/converter/themes.ts
+  function pairThemes(primary, alt, out) {
+    const a = [], b = [];
+    walk(primary, (n) => a.push(n));
+    walk(alt, (n) => b.push(n));
+    if (a.length !== b.length) return false;
+    for (let i = 0; i < a.length; i++) if (a[i].kind !== b[i].kind || a[i].tag !== b[i].tag) return false;
+    const add = (x, y) => {
+      if (!x || !y || x.a < 0.01) return;
+      const k = toHex(x);
+      const kk = toHex(y);
+      let m = out.get(k);
+      if (!m) {
+        m = /* @__PURE__ */ new Map();
+        out.set(k, m);
+      }
+      const e = m.get(kk);
+      if (e) e.n++;
+      else m.set(kk, { c: y, n: 1 });
+    };
+    for (let i = 0; i < a.length; i++) {
+      add(a[i].box.bg, b[i].box.bg);
+      add(a[i].box.borderColor, b[i].box.borderColor);
+      if (a[i].text && b[i].text) add(a[i].text.style.color, b[i].text.style.color);
+    }
+    return true;
+  }
+  function resolvePairs(m) {
+    const res = /* @__PURE__ */ new Map();
+    for (const [k, alts] of m) {
+      let best = null;
+      let bestKey = "";
+      for (const [kk, v] of alts) if (!best || v.n > best.n) {
+        best = v;
+        bestKey = kk;
+      }
+      if (best && bestKey !== k) res.set(k, best.c);
+    }
+    return res;
+  }
+
+  // src/converter/componentdefs.ts
+  function collectGroups(roots) {
+    const map = /* @__PURE__ */ new Map();
+    roots.forEach((r, frame) => {
+      const visit2 = (n) => {
+        if (n.component && n.component.key.startsWith("ts-")) return;
+        if (n.component) {
+          let g = map.get(n.component.key);
+          if (!g) {
+            g = { key: n.component.key, members: [] };
+            map.set(n.component.key, g);
+          }
+          g.members.push({ node: n, frame });
+          if (n.component.role === "instance") return;
+        }
+        n.children.forEach(visit2);
+      };
+      visit2(r);
+    });
+    return [...map.values()];
+  }
+  var col = (c) => c ? toHex(c) : "-";
+  function lookOf(n) {
+    const out = [];
+    const visit2 = (x) => {
+      out.push([col(x.box.bg), col(x.box.borderColor), x.box.opacity, JSON.stringify(x.box.shadows.map((s) => [s.x, s.y, s.blur, s.spread, col(s.color)])), x.box.radius.join(","), x.box.border.join(",")].join("|"));
+      if (x.text) out.push([col(x.text.style.color), x.text.style.weight, x.text.style.decoration, x.text.style.size].join("|"));
+      x.children.forEach(visit2);
+    };
+    visit2(n);
+    return out.join("/");
+  }
+  function sameStructure(a, b) {
+    if (a.kind !== b.kind || a.children.length !== b.children.length) return false;
+    return a.children.every((c, i) => sameStructure(c, b.children[i]));
+  }
+  var title = (s) => s.replace(/[-_]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()).trim();
+  function textRole(n) {
+    if (/^h[1-6]$/.test(n.tag)) return "Title";
+    if (n.tag === "p") return "Description";
+    if (["a", "button", "label", "li", "span", "strong", "b"].includes(n.tag)) return "Label";
+    return "Text";
+  }
+  function textNames(master) {
+    const names = [];
+    const used = /* @__PURE__ */ new Map();
+    const visit2 = (n) => {
+      if (n.kind === "text") {
+        const r = textRole(n);
+        const c = (used.get(r) || 0) + 1;
+        used.set(r, c);
+        names.push(c === 1 ? r : `${r} ${c}`);
+      }
+      n.children.forEach(visit2);
+    };
+    visit2(master);
+    return names;
+  }
+  var kindSeq = (n) => n.children.map((c) => c.kind === "frame" ? "F" : c.kind[0].toUpperCase()).join("");
+  function buildDefs(groups) {
+    const defs = [];
+    const taken = /* @__PURE__ */ new Map();
+    const families = /* @__PURE__ */ new Map();
+    for (const g of groups) {
+      const master = g.members[0].node;
+      const clsName = (master.cls || []).map((c) => /^(btn|button)([-_]|$)/i.test(c) ? "Button" : "").find(Boolean) || (master.cls && master.cls[0] ? title(master.cls[0]) : "");
+      const family = master.cls && master.cls[0] ? `${master.tag}|${master.cls[0]}|${kindSeq(master)}` : "";
+      const looks = [];
+      for (const m of g.members) {
+        const look = lookOf(m.node);
+        let l = looks.find((x) => x.look === look);
+        if (!l) {
+          if (looks.length >= 6) l = looks[0];
+          else {
+            l = { look, rep: m.node, members: [] };
+            looks.push(l);
+          }
+        }
+        l.members.push(m.node);
+      }
+      const common = new Set((master.cls || []).filter((c) => g.members.every((m) => (m.node.cls || []).includes(c))));
+      const names = looks.map((l, i) => {
+        if (i === 0) return "Default";
+        const uniq = (l.rep.cls || []).filter((c) => {
+          var _a;
+          return !common.has(c) && !((_a = looks[0].rep.cls) == null ? void 0 : _a.includes(c));
+        });
+        return uniq.length ? title(uniq[0]) : `Variant ${i + 1}`;
+      });
+      const into = family ? families.get(family) : void 0;
+      if (into) {
+        const k = into.variants.filter((v) => v.props.Layout !== void 0 || true).length;
+        const used = new Set(into.variants.map((v) => v.props.Variant));
+        names.forEach((nm, i) => {
+          let x = i === 0 ? `Layout ${families.size + k}` : `${nm}`;
+          let n2 = 2;
+          const base2 = x;
+          while (used.has(x)) x = `${base2} ${n2++}`;
+          used.add(x);
+          names[i] = x;
+        });
+        looks.forEach((l, i) => l.members.forEach((m) => {
+          m.component.key = into.key;
+          m.component.variant = names[i];
+        }));
+        looks.forEach((l, i) => into.variants.push({ name: `Variant=${names[i]}`, props: { Variant: names[i] }, ir: l.rep }));
+        if (!into.variantProps.includes("Variant")) {
+          into.variantProps = ["Variant", ...into.variantProps];
+          into.variants.forEach((v) => {
+            if (v.props.Variant === void 0) {
+              v.props = { Variant: "Default", ...v.props };
+              v.name = `Variant=Default`;
+            }
+          });
+        }
+        into.texts = [];
+        into.uses = (into.uses || 0) + g.members.length;
+        continue;
+      }
+      const seen = /* @__PURE__ */ new Set();
+      names.forEach((nm, i) => {
+        let x = nm, k = 2;
+        while (seen.has(x)) x = `${nm} ${k++}`;
+        seen.add(x);
+        names[i] = x;
+      });
+      looks.forEach((l, i) => l.members.forEach((m) => {
+        m.component.variant = names[i];
+      }));
+      const TAGNAMES = { td: "Table Cell", th: "Table Header", tr: "Table Row", li: "List Item", a: "Link", button: "Button", p: "Paragraph", span: "Label", img: "Image" };
+      let base = clsName || (master.name && !/^(frame|row \d+)$/i.test(master.name) ? master.name : TAGNAMES[master.tag] || "Component");
+      const n = (taken.get(base) || 0) + 1;
+      taken.set(base, n);
+      if (n > 1) base = `${base} ${n}`;
+      const multi = looks.length > 1;
+      const variants = looks.map((l, i) => ({ name: multi ? `Variant=${names[i]}` : base, props: multi ? { Variant: names[i] } : {}, ir: l.rep }));
+      const def = { key: g.key, name: base, texts: textNames(master), variantProps: multi ? ["Variant"] : [], variants, uses: g.members.length };
+      defs.push(def);
+      if (family) families.set(family, def);
+    }
+    return defs;
+  }
+  var CATS = [
+    ["Buttons", /(^|[-_\s])(btn|button|cta)([-_\s]|$)/i],
+    ["Badges & Tags", /(badge|chip|tag|pill|status|meta)/i],
+    ["Forms", /(input|field|form|select|checkbox|radio|switch|search)/i],
+    ["Navigation", /(^|[-_\s])(nav|menu|tabs?|breadcrumb|pagination|sidebar|toolbar)([-_\s]|$)/i],
+    ["Cards", /(card|tile|box|panel|kpi|stat|feature|product)/i],
+    ["Tables", /(^|\s)(table|tr|td|th)(\s|$)|(row|cell|sum-)/i],
+    ["Lists", /(list|li$|entry|item|step)/i],
+    ["Sections", /(header|footer|hero|section|block)/i]
+  ];
+  function categorize(master, def) {
+    if (def.variantProps.includes("Tab")) return "Tabs";
+    const hay = `${master.tag} ${(master.cls || []).join(" ")} ${master.name}`;
+    if (master.tag === "button" || master.tag === "a" && master.children.length === 1 && master.children[0].kind === "text" && master.box.bg) return "Buttons";
+    for (const [c, re] of CATS) if (re.test(hay)) return c;
+    return master.children.length > 6 ? "Sections" : "Components";
+  }
+  function finalizeDefs(defs, masters) {
+    for (const d of defs) {
+      const m = masters.get(d.key) || d.variants[0].ir;
+      d.category = categorize(m, d);
+      const looks = d.variantProps.includes("Variant") ? [...new Set(d.variants.map((v) => v.props.Variant))] : [];
+      const tabs = d.variantProps.includes("Tab") ? d.variants.map((v) => v.props.Tab) : [];
+      const states = d.variantProps.includes("State") ? [...new Set(d.variants.map((v) => v.props.State))].filter((x) => x !== "Default") : [];
+      d.description = [
+        `${d.name} \u2014 ${d.category === "Components" ? "" : d.category.toLowerCase().replace(/s$/, "").replace(/ & tag$/, "") + " "}component${d.uses ? `, used ${d.uses}\xD7 in the import` : ""}.`,
+        `Source: <${m.tag}${m.cls && m.cls.length ? ` class="${m.cls.join(" ")}"` : ""}>.`,
+        looks.length > 1 ? `Variants: ${looks.join(", ")}.` : "",
+        tabs.length ? `Tabs: ${tabs.join(", ")} (click a tab in prototype mode).` : "",
+        states.length ? `States: ${states.join(", ")} (hover / press in prototype mode).` : "",
+        d.texts.length ? `Text properties: ${d.texts.join(", ")}.` : ""
+      ].filter(Boolean).join(" ");
+    }
+  }
+  async function addStates(def, master, capture) {
+    const first = def.variants[0];
+    const baseLook = lookOf(first.ir);
+    const found = [];
+    for (const st of ["hover", "active", "focus", "disabled"]) {
+      const ir = capture(st);
+      if (!ir || !sameStructure(master, ir) || lookOf(ir) === baseLook) continue;
+      const State = st[0].toUpperCase() + st.slice(1);
+      const appearance = def.variantProps.includes("Variant") ? def.variants[0].props.Variant : "";
+      const props = appearance ? { Variant: appearance, State } : { State };
+      found.push({ name: Object.entries(props).map(([k, v]) => `${k}=${v}`).join(", "), props, ir });
+    }
+    if (!found.length) return 0;
+    const withState = def.variants.map((v) => {
+      const props = { ...v.props, State: "Default" };
+      return { ...v, props, name: Object.entries(props).map(([k, x]) => `${k}=${x}`).join(", ") };
+    });
+    def.variants = [...withState, ...found];
+    if (!def.variantProps.includes("State")) def.variantProps = [...def.variantProps, "State"];
+    return found.length;
+  }
+
+  // src/ui/main.ts
+  var $ = (s) => document.querySelector(s);
+  var $$ = (s) => Array.from(document.querySelectorAll(s));
+  var val = (id) => $(`#${id}`).value;
+  var chk = (id) => $(`#${id}`).checked;
+  var send = (m) => parent.postMessage({ pluginMessage: m }, "*");
+  var tick = () => new Promise((r) => setTimeout(r, 0));
+  var el = (tag, cls = "", text = "") => {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text) e.textContent = text;
+    return e;
+  };
+  var TYPE_NOTES = {
+    design: "Plain frames, text and images. Nothing is turned into components.",
+    components: "Repeated structures become components with properties: text layers, look variants (primary / secondary \u2026) and interaction states (hover / active / focus / disabled) when the CSS defines them."
+  };
+  var VAR_NOTES = {
+    html: "Creates new variables from the page's colors, spacing, radius and font sizes.",
+    figma: "Binds layers to variables that already exist in this file when a value matches. Nothing new is created.",
+    both: "Uses matching variables from this file first and creates new ones only for values that have no match."
+  };
+  var PRESETS = [{ w: 1440, label: "Desktop" }, { w: 1280, label: "Desktop" }, { w: 1024, label: "Tablet" }, { w: 768, label: "Tablet" }, { w: 390, label: "Mobile" }, { w: 375, label: "Mobile" }];
+  var state = {
+    stage: "source",
+    source: "url",
+    importType: "design",
+    varMode: "html",
+    fonts: {},
+    existing: { colorCount: 0, floatCount: 0 },
+    sizes: PRESETS.map((p) => ({ ...p, key: `${p.w}x`, on: p.w === 1440, custom: false })),
+    session: null,
+    detection: null,
+    pagesOn: /* @__PURE__ */ new Set(),
+    overlaysOn: /* @__PURE__ */ new Set(),
+    themesOn: /* @__PURE__ */ new Set(),
+    prepared: null,
+    notes: [],
+    busy: false,
+    cancelled: false,
+    requestId: "",
+    pending: null
+  };
+  var netPending = /* @__PURE__ */ new Map();
+  setTransport((url, as) => new Promise((resolve) => {
+    const id = `net-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+    const t = setTimeout(() => {
+      netPending.delete(id);
+      resolve({ ok: false, status: 0, finalUrl: url, error: "plugin network request timed out" });
+    }, 25e3);
+    netPending.set(id, (r) => {
+      clearTimeout(t);
+      resolve(r);
+    });
+    send({ type: "FETCH_REQUEST", id, url, as });
+  }));
+  var setStatus = (m) => {
+    $("#footerStatus").textContent = m;
+  };
+  function notify(m) {
+    const t = $("#toast");
+    t.textContent = m;
+    t.classList.add("visible");
+    setStatus("Action required");
+  }
+  var clearNotice = () => $("#toast").classList.remove("visible");
+  function setProgress(f) {
+    $("#progress").classList.toggle("visible", f !== null);
+    if (f !== null) $("#progressBar").style.width = `${Math.round(Math.min(1, Math.max(0, f)) * 100)}%`;
+  }
+  var Cancelled = class extends Error {
+    constructor() {
+      super("Cancelled");
+    }
+  };
+  var checkCancel = () => {
+    if (state.cancelled) throw new Cancelled();
+  };
+  var selectedSizes = () => state.sizes.filter((s) => s.on).sort((a, b) => b.w - a.w);
+  function fontPicker(initial, onChange) {
+    const wrap = el("div", "picker");
+    const input = el("input", "field");
+    input.placeholder = "Search fonts\u2026";
+    input.setAttribute("aria-label", "Search Figma fonts");
+    input.autocomplete = "off";
+    const list = el("ul", "picker-list");
+    list.setAttribute("role", "listbox");
+    wrap.append(input, list);
+    let value = initial;
+    let hl = 0;
+    let shown = [];
+    input.value = value;
+    const render = (q) => {
+      list.textContent = "";
+      const all = Object.keys(state.fonts);
+      const ql = q.trim().toLowerCase();
+      shown = (ql ? all.filter((f) => f.toLowerCase().includes(ql)).sort((a, b) => Number(!a.toLowerCase().startsWith(ql)) - Number(!b.toLowerCase().startsWith(ql)) || a.localeCompare(b)) : [...all].sort((a, b) => a.localeCompare(b))).slice(0, 80);
+      if (!shown.length) {
+        list.appendChild(el("li", "none", all.length ? "No matching font" : "Fonts are still loading\u2026"));
+        return;
+      }
+      hl = 0;
+      shown.forEach((f, i) => {
+        const li = el("li", i === 0 ? "hl" : "", f);
+        li.setAttribute("role", "option");
+        li.addEventListener("mousedown", (e) => {
+          e.preventDefault();
+          pick(f);
+        });
+        list.appendChild(li);
+      });
+    };
+    const pick = (f) => {
+      value = f;
+      input.value = f;
+      wrap.classList.remove("open");
+      onChange == null ? void 0 : onChange(f);
+    };
+    input.addEventListener("focus", () => {
+      input.select();
+      render("");
+      wrap.classList.add("open");
+    });
+    input.addEventListener("input", () => {
+      render(input.value);
+      wrap.classList.add("open");
+    });
+    input.addEventListener("blur", () => {
+      wrap.classList.remove("open");
+      const m = findFamily(state.fonts, input.value);
+      if (m) {
+        value = m;
+        onChange == null ? void 0 : onChange(m);
+      }
+      input.value = value;
+    });
+    input.addEventListener("keydown", (e) => {
+      var _a;
+      const items = Array.from(list.querySelectorAll("li:not(.none)"));
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        hl = Math.min(items.length - 1, Math.max(0, hl + (e.key === "ArrowDown" ? 1 : -1)));
+        items.forEach((li, i) => li.classList.toggle("hl", i === hl));
+        (_a = items[hl]) == null ? void 0 : _a.scrollIntoView({ block: "nearest" });
+      } else if (e.key === "Enter") {
+        e.preventDefault();
+        if (shown[hl]) pick(shown[hl]);
+        input.blur();
+      } else if (e.key === "Escape") {
+        input.value = value;
+        input.blur();
+      }
+    });
+    return { el: wrap, get: () => value, set: (v) => {
+      value = v;
+      input.value = v;
+    } };
+  }
+  var fallbackPicker = fontPicker("Inter");
+  $("#fallbackPicker").appendChild(fallbackPicker.el);
+  function addMapRow(source = "", target = "") {
+    const row = el("div", "map-row");
+    const input = el("input", "field");
+    input.placeholder = "CSS font, e.g. Yekan Bakh";
+    input.value = source;
+    input.setAttribute("aria-label", "Detected font name");
+    const arrow = el("span", "arrow", "\u2192");
+    arrow.style.paddingBottom = "0";
+    const pk = fontPicker(target || "Inter");
+    const rm = el("button", "remove-row", "\xD7");
+    rm.type = "button";
+    rm.title = "Remove mapping";
+    rm.addEventListener("click", () => row.remove());
+    row._pk = pk;
+    row.append(input, arrow, pk.el, rm);
+    $("#mapRows").appendChild(row);
+  }
+  $("#addMap").addEventListener("click", () => addMapRow());
+  function manualMap() {
+    const m = {};
+    $$("#mapRows .map-row").forEach((r) => {
+      var _a;
+      const name = r.querySelector("input").value.trim();
+      const to = ((_a = r._pk) == null ? void 0 : _a.get()) || "";
+      if (name && to) m[name] = to;
+    });
+    return m;
+  }
+  $$(".tab").forEach((b) => b.addEventListener("click", () => {
+    $$(".tab").forEach((t) => t.classList.toggle("active", t === b));
+    $$(".panel").forEach((p) => p.classList.toggle("hidden", p.id !== `panel-${b.dataset.tab}`));
+  }));
+  $("#themeToggle").addEventListener("click", () => {
+    const light = document.body.classList.toggle("light");
+    $("#themeToggle").textContent = light ? "\u263E" : "\u263C";
+    $("#themeToggle").title = light ? "Switch to dark mode" : "Switch to light mode";
+  });
+  $("#semanticLayers").addEventListener("change", () => {
+    $("#naming").value = chk("semanticLayers") ? "semantic" : "original";
+  });
+  $("#naming").addEventListener("change", () => {
+    $("#semanticLayers").checked = val("naming") === "semantic";
+  });
+  function setStage(s) {
+    state.stage = s;
+    ["source", "options", "review", "done"].forEach((k) => $(`#stage-${k}`).classList.toggle("hidden", k !== s));
+    const order = ["source", "options", "review", "done"];
+    $$("#stepper li").forEach((li) => {
+      const i = order.indexOf(li.dataset.s);
+      li.classList.toggle("on", li.dataset.s === s);
+      li.classList.toggle("done", i < order.indexOf(s));
+    });
+    updateButtons();
+  }
+  function framesCount() {
+    const themes = Math.max(1, state.themesOn.size);
+    return (state.pagesOn.size + state.overlaysOn.size) * selectedSizes().length * themes;
+  }
+  function updateButtons() {
+    const label = $("#importLabel");
+    const back = $("#backButton");
+    const nw = $("#newButton");
+    const sum = $("#summary");
+    const btn = $("#importButton");
+    back.style.display = "none";
+    nw.style.display = "none";
+    sum.style.display = "none";
+    switch (state.stage) {
+      case "source":
+        label.textContent = "Load source";
+        break;
+      case "options": {
+        const n = framesCount();
+        label.textContent = n ? "Analyze" : "Select a page and a size";
+        sum.style.display = "block";
+        sum.textContent = `${n} frame${n === 1 ? "" : "s"} = ${state.pagesOn.size} page(s) + ${state.overlaysOn.size} modal(s) \xD7 ${selectedSizes().length} size(s)${state.themesOn.size > 1 ? ` \xD7 ${state.themesOn.size} modes` : ""}`;
+        back.style.display = "block";
+        back.textContent = "Change source";
+        btn.disabled = !n || state.busy;
+        break;
+      }
+      case "review":
+        label.textContent = "Generate in Figma";
+        back.style.display = "block";
+        back.textContent = "Back to options";
+        break;
+      case "done":
+        label.textContent = "Generate again";
+        back.style.display = "block";
+        back.textContent = "Edit options";
+        nw.style.display = "block";
+        break;
+    }
+    if (state.stage !== "options") btn.disabled = state.busy;
+  }
+  function setBusy(b, label) {
+    state.busy = b;
+    $("#cancelButton").style.display = b ? "block" : "none";
+    if (b) {
+      $("#importLabel").textContent = label || "Working\u2026";
+      $("#importButton").disabled = true;
+    } else {
+      setProgress(null);
+      updateButtons();
+    }
+  }
+  $$(".source-button").forEach((b) => b.addEventListener("click", () => {
+    state.source = b.dataset.source;
+    $$(".source-button").forEach((i) => i.classList.toggle("active", i === b));
+    ["url", "html", "file"].forEach((s) => $(`#source-${s}`).classList.toggle("hidden", s !== state.source));
+    clearNotice();
+  }));
+  $("#fileInput").addEventListener("change", () => {
+    const files = Array.from($("#fileInput").files || []);
+    const list = $("#fileList");
+    list.textContent = "";
+    files.forEach((f) => list.appendChild(el("li", "", `${f.name} (${Math.ceil(f.size / 1024)} KB)`)));
+  });
+  $$("#typeSelect button").forEach((b) => b.addEventListener("click", () => {
+    state.importType = b.dataset.type;
+    $$("#typeSelect button").forEach((i) => i.classList.toggle("active", i === b));
+    $("#typeNote").textContent = TYPE_NOTES[state.importType];
+  }));
+  $("#typeNote").textContent = TYPE_NOTES.design;
+  function refreshVarNote() {
+    $("#varNote").textContent = VAR_NOTES[state.varMode] + (state.varMode === "html" ? "" : ` This file has ${state.existing.colorCount} color and ${state.existing.floatCount} number variable(s).`);
+  }
+  $$("#varSelect button").forEach((b) => b.addEventListener("click", () => {
+    state.varMode = b.dataset.v;
+    $$("#varSelect button").forEach((i) => i.classList.toggle("active", i === b));
+    refreshVarNote();
+  }));
+  refreshVarNote();
+  function renderSizes() {
+    const box = $("#sizeChips");
+    box.textContent = "";
+    for (const s of state.sizes) {
+      const c = el("button", `chip${s.on ? " on" : ""}`);
+      c.type = "button";
+      c.append(document.createTextNode(`${s.w}${s.h ? "\xD7" + s.h : ""}`));
+      if (s.label) c.append(el("small", "", s.label));
+      c.setAttribute("aria-pressed", String(s.on));
+      c.addEventListener("click", () => {
+        s.on = !s.on;
+        renderSizes();
+        updateButtons();
+      });
+      if (s.custom) {
+        const x = el("button", "x", "\xD7");
+        x.type = "button";
+        x.title = "Remove size";
+        x.addEventListener("click", (e) => {
+          e.stopPropagation();
+          state.sizes = state.sizes.filter((z) => z !== s);
+          renderSizes();
+          updateButtons();
+        });
+        c.appendChild(x);
+      }
+      box.appendChild(c);
+    }
+  }
+  $("#addSize").addEventListener("click", () => {
+    const w = Number(val("customW")), h = val("customH") ? Number(val("customH")) : void 0;
+    if (!Number.isFinite(w) || w < 200 || w > 4e3) {
+      notify("Custom width must be between 200 and 4000 px.");
+      return;
+    }
+    if (h !== void 0 && (!Number.isFinite(h) || h < 100 || h > 2e4)) {
+      notify("Custom height must be between 100 and 20000 px (or leave it empty).");
+      return;
+    }
+    const key = `${w}x${h || ""}`;
+    const ex = state.sizes.find((s) => s.key === key);
+    if (ex) ex.on = true;
+    else state.sizes.push({ w, h, key, on: true, custom: true, label: "Custom" });
+    $("#customW").value = "";
+    $("#customH").value = "";
+    clearNotice();
+    renderSizes();
+    updateButtons();
+  });
+  renderSizes();
+  function checkList(box, items, on, defaultOn = () => true) {
+    box.textContent = "";
+    on.clear();
+    items.forEach((i) => {
+      if (defaultOn(i.id)) on.add(i.id);
+    });
+    for (const i of items) {
+      const lab = el("label", "checkbox-row");
+      const cb = el("input");
+      cb.type = "checkbox";
+      cb.checked = on.has(i.id);
+      cb.dataset.id = i.id;
+      cb.addEventListener("change", () => {
+        if (cb.checked) on.add(i.id);
+        else on.delete(i.id);
+        updateButtons();
+      });
+      lab.append(cb, document.createTextNode(i.text));
+      box.appendChild(lab);
+    }
+  }
+  var setAll = (box, on, set) => {
+    $$(`${box} input`).forEach((i) => {
+      const c = i;
+      c.checked = on;
+      if (on) set.add(c.dataset.id);
+      else set.delete(c.dataset.id);
+    });
+    updateButtons();
+  };
+  $("#pagesAll").addEventListener("click", () => setAll("#pageList", true, state.pagesOn));
+  $("#pagesNone").addEventListener("click", () => setAll("#pageList", false, state.pagesOn));
+  function readConfig() {
+    const themes = state.detection && state.detection.themes.length > 1 ? state.detection.themes.map((t) => t.name).filter((n) => state.themesOn.has(n)) : [];
+    return {
+      source: state.source,
+      importType: state.importType,
+      sizing: val("sizing"),
+      sizes: selectedSizes().map(({ w, h, label }) => ({ w, h, label })),
+      pages: [...state.pagesOn],
+      overlays: [...state.overlaysOn],
+      prototype: val("prototype"),
+      styleMode: val("styleMode"),
+      layoutStrategy: val("layoutMode"),
+      autoLayoutBehavior: val("autoLayout"),
+      convertFlexGrid: chk("convertFlex"),
+      preserveSizing: chk("preserveSpacing"),
+      absoluteOverlays: chk("absoluteOverlays"),
+      naming: val("naming"),
+      includeAssets: chk("includeAssets"),
+      extractTokens: chk("extractStyles"),
+      variableMode: state.varMode,
+      themes,
+      createColorVariables: chk("createColorVars"),
+      createSpacingVariables: chk("createSpacingVars"),
+      collectionName: val("collectionName").trim() || "Imported Website",
+      variableNaming: val("variableNaming"),
+      askFont: chk("askFont"),
+      fallbackFont: fallbackPicker.get() || "Inter",
+      proxyTemplate: val("proxy").trim(),
+      revealHidden: chk("revealHidden"),
+      runScripts: chk("runScripts")
+    };
+  }
+  function tokenEl(swatch, name, value, sub) {
+    const t = el("div", "token");
+    const h = el("div", "token-header");
+    if (swatch) {
+      const s = el("span", "swatch");
+      s.style.background = swatch;
+      h.appendChild(s);
+    }
+    h.appendChild(el("span", "token-name", name));
+    t.append(h, el("div", "token-value", value), el("div", "token-sub", sub));
+    return t;
+  }
+  function renderTokens(t) {
+    const src = $("#tokensSource"), inf = $("#tokensInferred");
+    src.textContent = "";
+    inf.textContent = "";
+    const gS = el("div", "token-grid"), gI = el("div", "token-grid");
+    t.colors.forEach((c) => {
+      const hex = toHex(c.value);
+      const alts = c.alts ? Object.entries(c.alts).map(([k, v]) => `${k} ${toHex(v)}`).join(" \xB7 ") : "";
+      (c.origin === "source" ? gS : gI).appendChild(tokenEl(hex.slice(0, 7), c.name, hex, `${c.uses} use${c.uses === 1 ? "" : "s"}${c.sourceName ? ` \xB7 --${c.sourceName}` : ""}${alts ? ` \xB7 ${alts}` : ""}`));
+    });
+    t.floats.forEach((f) => gI.appendChild(tokenEl(null, f.name, `${f.value}px`, `${f.uses} uses`)));
+    t.textStyles.forEach((s) => gI.appendChild(tokenEl(null, s.name, s.family, `${s.uses} uses`)));
+    src.appendChild(gS.childElementCount ? gS : el("div", "empty", "No colors match a CSS custom property."));
+    inf.appendChild(gI.childElementCount ? gI : el("div", "empty", "No repeated tokens found."));
+  }
+  function kv(rows) {
+    const dl = el("dl", "kv");
+    rows.forEach(([k, v]) => dl.append(el("dt", "", k), el("dd", "", String(v))));
+    return dl;
+  }
+  function notesList(notes, title2) {
+    const u = [...new Set(notes)];
+    if (!u.length) return null;
+    const d = el("details", "more");
+    d.appendChild(el("summary", "", `${u.length} ${title2}`));
+    const ul = el("ul");
+    ul.style.cssText = "margin:6px 0 0;padding-left:16px;color:var(--muted);font-size:11px;max-height:160px;overflow:auto";
+    u.slice(0, 80).forEach((n) => ul.appendChild(el("li", "", n)));
+    d.appendChild(ul);
+    return d;
+  }
+  function renderDone(r) {
+    const box = $("#doneNote");
+    box.textContent = "";
+    box.appendChild(el("h3", "", r.cancelled ? "Import cancelled" : "Done \u2014 created in Figma"));
+    if (!r.cancelled) {
+      const rows = [["Frames on canvas", r.rootIds.length], ["Layers (frame/text/image/vector)", `${r.counts.frames}/${r.counts.texts}/${r.counts.images}/${r.counts.svgs}`], ["Auto Layout frames", r.counts.autoLayouts], ["Components / instances", `${r.counts.components} / ${r.counts.instances}`], ["Variables created / reused / bound", `${r.variables.created} / ${r.variables.reused} / ${r.variables.bound}`]];
+      if (r.variables.modes.length > 1) rows.push(["Variable modes", r.variables.modes.join(", ")]);
+      if (r.variables.failed) rows.push(["Variable failures", r.variables.failed]);
+      if (r.styles.created || r.styles.applied || r.styles.reused) rows.push(["Styles created / applied / reused", `${r.styles.created} / ${r.styles.applied} / ${r.styles.reused}`]);
+      if (r.prototype.page) rows.push([`Prototype "${r.prototype.page}"`, `${r.prototype.links} of ${r.prototype.found} links wired`]);
+      rows.push(["Time", `${(r.durationMs / 1e3).toFixed(1)} s`]);
+      box.appendChild(kv(rows));
+    }
+    const notes = [...r.fonts.filter((f) => f.source !== f.target || /approx|fell|failed|mapped/.test(f.reason)).map((f) => `Font "${f.source}" \u2192 "${f.target}" (${f.count}\xD7): ${f.reason}`), ...r.warnings];
+    const nl = notesList(notes, "notes & limitations");
+    if (nl) box.appendChild(nl);
+    box.appendChild(el("p", "note", "You can generate again, edit the options, or start a new source without closing the plugin."));
+  }
+  function showError(msg) {
+    const box = $("#report");
+    box.textContent = "";
+    box.className = "report visible error";
+    box.append(el("h3", "", "Something went wrong"), el("div", "", msg));
+  }
+  var clearError = () => $("#report").classList.remove("visible");
+  async function acquire(cfg) {
+    if (cfg.source === "url") {
+      const url = val("urlInput").trim();
+      if (!url) throw new Error("Enter a website URL first.");
+      if (!validateUrl(url)) throw new Error("Please enter a valid URL beginning with https:// or http://.");
+      setStatus("Fetching page\u2026");
+      const r = await fetchHtml(url, cfg.proxyTemplate);
+      setStatus("Loading stylesheets\u2026");
+      const inl = await inlineLinkedStyles(r.html, r.finalUrl);
+      const withBase = inl.html.replace(/<head([^>]*)>/i, `<head$1><base href="${r.finalUrl.replace(/"/g, "&quot;")}">`);
+      return { html: withBase, notes: inl.failed ? [`${inl.failed} stylesheet(s) could not be downloaded; they still affect layout but theme/state detection may miss them.`] : [] };
+    }
+    if (cfg.source === "html") {
+      const html = val("htmlInput");
+      if (!html.trim()) throw new Error("Paste HTML markup first.");
+      if (html.length > LIMITS.maxHtmlBytes) throw new Error("The pasted HTML is larger than 80 MB.");
+      return { html, notes: ["Pasted HTML: external CSS, fonts and images are only included if linked by absolute URL."] };
+    }
+    const files = Array.from($("#fileInput").files || []);
+    if (!files.length) throw new Error("Select an HTML file first.");
+    return readLocalFiles(files);
+  }
+  async function loadSource() {
+    var _a, _b, _c, _d, _e;
+    clearNotice();
+    clearError();
+    state.cancelled = false;
+    setBusy(true, "Loading\u2026");
+    try {
+      setProgress(0.1);
+      const cfg0 = readConfig();
+      const src = await acquire(cfg0);
+      state.notes = src.notes;
+      if (cfg0.runScripts) {
+        setStatus("Running the page in an isolated sandbox\u2026");
+        setProgress(0.3);
+        const pr = await prerender(src.html, ((_a = selectedSizes()[0]) == null ? void 0 : _a.w) || 1440, cfg0.source === "url");
+        src.html = pr.html;
+        state.notes.push(pr.note);
+      }
+      setStatus("Rendering page\u2026");
+      setProgress(0.5);
+      (_b = state.session) == null ? void 0 : _b.close();
+      state.session = await Session.open(src.html, ((_c = selectedSizes()[0]) == null ? void 0 : _c.w) || 1440);
+      state.session.setViewport(((_d = selectedSizes()[0]) == null ? void 0 : _d.w) || 1440);
+      setStatus("Detecting pages, modals and color modes\u2026");
+      setProgress(0.8);
+      const d = state.detection = state.session.detect();
+      state.session.enableStates();
+      checkList($("#pageList"), d.pages.map((p) => ({ id: p.id, text: p.title + (p.isDefault ? " (default view)" : "") })), state.pagesOn);
+      $("#pageCount").textContent = `${d.pages.length} detected`;
+      checkList($("#overlayList"), d.overlays.map((o) => ({ id: o.id, text: o.title })), state.overlaysOn);
+      $("#overlayBox").classList.toggle("hidden", !d.overlays.length);
+      $("#overlayCount").textContent = `${d.overlays.length} detected`;
+      checkList($("#themeList"), d.themes.map((t) => ({ id: t.name, text: t.name + (t.primary ? " (default look)" : ` \u2014 via ${t.method}`) })), state.themesOn, (id) => /^(dark|light)$/i.test(id) || d.themes.some((t) => t.primary && t.name === id));
+      $("#themeBox").classList.toggle("hidden", d.themes.length < 2);
+      $("#themeCount").textContent = `${d.themes.length} detected`;
+      const bits = [`${d.pages.length} page(s)`];
+      if (d.overlays.length) bits.push(`${d.overlays.length} modal(s)`);
+      if (d.themes.length > 1) bits.push(`${d.themes.length} color modes`);
+      $("#sourceSummary").textContent = `Found: ${bits.join(" \xB7 ")}`;
+      $("#jsHint").classList.toggle("hidden", !(d.jsHint.length && !cfg0.runScripts));
+      if (d.jsHint.length) $("#jsHintText").textContent = `Parts of this page are built by JavaScript (${d.jsHint.map((x) => "#" + x).join(", ")} are empty without it), so they would import empty.`;
+      if (state.session.removedScripts && d.pages.length < 2) notify("This page relies on JavaScript; only its static HTML can be imported.");
+      setStatus("Choose what to import");
+      setStage("options");
+    } catch (e) {
+      if (!(e instanceof Cancelled)) {
+        showError(e instanceof Error ? e.message : String(e));
+        setStatus("Could not load the source");
+      }
+      (_e = state.session) == null ? void 0 : _e.close();
+      state.session = null;
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function analyzeAll() {
+    var _a, _b, _c;
+    clearNotice();
+    clearError();
+    state.cancelled = false;
+    setBusy(true, "Analyzing\u2026");
+    const session = state.session;
+    const det = state.detection;
+    try {
+      const cfg = readConfig();
+      const pages = det.pages.filter((p) => cfg.pages.includes(p.id));
+      const overlays = det.overlays.filter((o) => cfg.overlays.includes(o.id));
+      const jobs = [...pages.map((p) => ({ pageId: p.id, title: p.title, label: p.title })), ...overlays.map((o) => {
+        var _a2, _b2;
+        return { pageId: o.ownerPageId, title: ((_a2 = det.pages.find((p) => p.id === o.ownerPageId)) == null ? void 0 : _a2.title) || "Page", label: `${((_b2 = det.pages.find((p) => p.id === o.ownerPageId)) == null ? void 0 : _b2.title) || "Page"} \xB7 ${o.title}`, overlay: o };
+      })];
+      const multiTheme = det.themes.length > 1;
+      const primary = multiTheme ? det.themes[0].name : "";
+      const wantTheme = (n) => cfg.themes.includes(n);
+      const themeOrder = multiTheme ? det.themes.filter((t) => wantTheme(t.name) || t.primary && cfg.themes.some((n) => n !== primary)) : [{ name: "", primary: true, method: "" }];
+      const modes = multiTheme && wantTheme(primary) && cfg.themes.length > 1;
+      const total = Math.max(1, jobs.length * cfg.sizes.length * themeOrder.length);
+      const frames = [];
+      const ctxs = [];
+      const els = [];
+      const baseRoots = /* @__PURE__ */ new Map();
+      const pairsBy = /* @__PURE__ */ new Map();
+      let cssVars = {};
+      const warnings = [...state.notes];
+      const refs = /* @__PURE__ */ new Set();
+      let pairFail = false, i = 0;
+      for (const th of themeOrder) {
+        session.applyTheme(th.primary ? null : th.name);
+        for (const size of cfg.sizes) {
+          for (const job of jobs) {
+            checkCancel();
+            setStatus(`Measuring ${job.label} @ ${size.w}${th.name ? " \xB7 " + th.name : ""}\u2026`);
+            setProgress(0.02 + 0.45 * (i / total));
+            await tick();
+            session.showPage(job.pageId);
+            if (job.overlay) session.showOverlay(job.overlay.id);
+            const ex = session.extract({ width: size.w, height: size.h, naming: cfg.naming, maxNodes: LIMITS.maxNodes, revealHidden: cfg.revealHidden });
+            i++;
+            const vh = size.h || 900;
+            for (const c of ex.root.children) if (c.hints.position === "fixed" && c.rect.x <= 1 && c.rect.y <= 1 && c.rect.w >= size.w * 0.95 && c.rect.h <= vh * 1.05 && c.rect.h >= vh * 0.9) c.rect.h = Math.max(c.rect.h, ex.root.rect.h);
+            if (ex.nodeCount === 0) {
+              warnings.push(`"${job.label}" @ ${size.w} has no visible content and was skipped.`);
+              continue;
+            }
+            if (!Object.keys(cssVars).length) cssVars = ex.cssVars;
+            const key = `${job.pageId}|${((_a = job.overlay) == null ? void 0 : _a.id) || ""}|${size.w}|${size.h || ""}`;
+            if (th.primary) baseRoots.set(key, ex.root);
+            else if (modes) {
+              const base = baseRoots.get(key);
+              let m = pairsBy.get(th.name);
+              if (!m) {
+                m = /* @__PURE__ */ new Map();
+                pairsBy.set(th.name, m);
+              }
+              if (!base || !pairThemes(base, ex.root, m)) pairFail = true;
+            }
+            if (!(multiTheme ? wantTheme(th.name) : true)) continue;
+            ex.assetRefs.forEach((r) => refs.add(r));
+            warnings.push(...ex.warnings.map((w) => `${job.label} @ ${size.w}${th.name ? " \xB7 " + th.name : ""}: ${w}`));
+            const suffix = [cfg.sizes.length > 1 ? String(size.w) : "", multiTheme ? th.name : ""].filter(Boolean).join(" \xB7 ");
+            const name = suffix ? `${job.label} \xB7 ${suffix}` : job.label;
+            ex.root.name = name;
+            frames.push({ name, theme: multiTheme ? th.name : void 0, page: job.title, pageId: job.pageId, overlayId: (_b = job.overlay) == null ? void 0 : _b.id, ownerPageId: job.pageId, width: size.w, ir: ex.root });
+            ctxs.push({ pageId: job.pageId, overlayId: (_c = job.overlay) == null ? void 0 : _c.id, width: size.w, height: size.h, theme: th.primary ? void 0 : th.name });
+            els.push(ex.elOf);
+          }
+        }
+      }
+      session.applyTheme(null);
+      session.showPage("base");
+      if (!frames.length) throw new Error("Nothing to import: the selection has no visible content. If the page is built with JavaScript, save the rendered HTML and import that.");
+      if (pairFail) warnings.push("Some color modes had a different structure from the default look, so a few colors could not be paired.");
+      let assets = {};
+      let assetFails = 0;
+      if (cfg.includeAssets && refs.size) {
+        setStatus(`Downloading ${refs.size} asset(s)\u2026`);
+        assets = await loadAssets([...refs], (d, t) => setProgress(0.5 + 0.1 * (d / t)), () => state.cancelled);
+        checkCancel();
+        assetFails = Object.values(assets).filter((a2) => a2.kind === "error").length;
+      }
+      setStatus("Analyzing layout, components and tokens\u2026");
+      setProgress(0.62);
+      await tick();
+      const roots = frames.map((f) => f.ir);
+      const tabDefs = [];
+      const tabMasters = /* @__PURE__ */ new Map();
+      if (cfg.importType === "components" && det.tabSets.length) {
+        setStatus("Building tab components\u2026");
+        setProgress(0.6);
+        await tick();
+        const bySize = /* @__PURE__ */ new Map();
+        for (let fi = 0; fi < frames.length; fi++) {
+          for (const ts of det.tabSets) {
+            const cont = session.tabContainer(ts.id);
+            if (!cont) continue;
+            let node = null;
+            walk(frames[fi].ir, (n) => {
+              if (!node && els[fi].get(n.id) === cont) node = n;
+            });
+            if (!node) continue;
+            const nd = node;
+            const c = ctxs[fi];
+            const key = `${ts.id}|${c.width}|${c.theme || ""}`;
+            let def = bySize.get(key);
+            if (!def) {
+              session.applyTheme(c.theme || null);
+              session.setContext(c);
+              const variants = [];
+              for (let ti = 0; ti < ts.labels.length; ti++) {
+                session.showTab(ts.id, ti);
+                const ir = session.extractElementState(cont, null, cfg.naming);
+                session.showTab(ts.id, null);
+                if (!ir) continue;
+                applyLayout(ir, layoutOptions(cfg));
+                variants.push({ name: `Tab=${ts.labels[ti]}`, props: { Tab: ts.labels[ti] }, ir });
+              }
+              if (variants.length < 2) continue;
+              def = { key: `ts-${key}`, name: `${ts.title} ${ts.id.slice(2)}`, texts: [], variantProps: ["Tab"], variants, uses: 1 };
+              bySize.set(key, def);
+              tabDefs.push(def);
+              tabMasters.set(def.key, variants[0].ir);
+            } else def.uses = (def.uses || 0) + 1;
+            nd.component = { key: def.key, role: "instance", variant: ts.labels[ts.defaultIndex] };
+          }
+        }
+        session.applyTheme(null);
+        session.showPage("base");
+      }
+      const alts = {};
+      pairsBy.forEach((m, t) => {
+        alts[t] = resolvePairs(m);
+      });
+      const a = analyze(roots, cfg, cssVars, modes ? alts : void 0, frames.map((f) => f.theme));
+      renderTokens(a.tokens);
+      warnings.push(...a.notes);
+      let defs = [];
+      let groups = [];
+      let stateCount = 0;
+      if (cfg.importType === "components" && a.components && a.components.masters) {
+        groups = collectGroups(roots);
+        defs = buildDefs(groups);
+        const themeNames = [...new Set(frames.map((f) => {
+          var _a2;
+          return (_a2 = f.theme) != null ? _a2 : "";
+        }))];
+        defs.forEach((d) => {
+          const m = /^t(\d+)-/.exec(d.key);
+          if (m && themeNames[Number(m[1])]) {
+            const suffix = ` \xB7 ${themeNames[Number(m[1])]}`;
+            d.name += suffix;
+            d.variants.forEach((v) => {
+              if (!d.variantProps.length) v.name = d.name;
+            });
+          }
+        });
+        setStatus("Capturing component states (hover, active, focus, disabled)\u2026");
+        setProgress(0.72);
+        await tick();
+        let tried = 0;
+        for (const g of groups) {
+          const def = defs.find((d) => d.key === g.key);
+          if (!def || tried >= 25) continue;
+          checkCancel();
+          tried++;
+          const m = g.members[0];
+          const elx = els[m.frame].get(m.node.id);
+          if (!elx) continue;
+          const c = ctxs[m.frame];
+          session.applyTheme(c.theme || null);
+          session.setContext(c);
+          stateCount += await addStates(def, m.node, (st) => {
+            const ir = session.extractElementState(elx, st, cfg.naming);
+            if (ir) applyLayout(ir, layoutOptions(cfg));
+            return ir;
+          });
+          if (tried % 4 === 0) await tick();
+        }
+        session.applyTheme(null);
+        session.showPage("base");
+      }
+      defs = [...tabDefs, ...defs];
+      {
+        const masters = new Map(tabMasters);
+        groups.forEach((g) => masters.set(g.key, g.members[0].node));
+        finalizeDefs(defs, masters);
+      }
+      const texts = [];
+      roots.forEach((r) => walk(r, (n) => {
+        if (n.kind === "text" && n.text) texts.push(n.text.style);
+      }));
+      defs.forEach((d) => d.variants.forEach((v) => walk(v.ir, (n) => {
+        if (n.kind === "text" && n.text) texts.push(n.text.style);
+      })));
+      const used = collectUsedFonts(texts);
+      const manual = manualMap();
+      const fontMap = {};
+      const missing = [];
+      for (const f of used) {
+        const have = findFamily(state.fonts, f.family);
+        if (manual[f.family]) fontMap[f.family] = manual[f.family];
+        else if (have) fontMap[f.family] = have;
+        else {
+          const s = suggestReplacement(f, state.fonts, cfg.fallbackFont);
+          fontMap[f.family] = s.family;
+          missing.push({ font: f, suggestion: s.family });
+        }
+      }
+      if (missing.length && !cfg.askFont) warnings.push(`${missing.length} font(s) were not available in Figma and were replaced automatically: ${missing.map((m) => `${m.font.family} \u2192 ${fontMap[m.font.family]}`).join(", ")}.`);
+      const fontRows = cfg.askFont ? missing.map(({ font, suggestion }) => [font.family, fontPicker(suggestion)]) : [];
+      const fontInfo = missing.filter(() => cfg.askFont).map((m) => m.font);
+      const payload = { frames, assets, config: cfg, fontMap, tokens: a.tokens, themes: modes ? { primary, all: det.themes.map((t) => t.name) } : null, components: defs, warnings };
+      state.prepared = { payload, defs, groups, excluded: /* @__PURE__ */ new Set(), fontRows, stats: { assets: refs.size, assetFails } };
+      renderReview(state.prepared, a, fontInfo, stateCount);
+      setStatus("Review, then generate");
+      setStage("review");
+    } catch (e) {
+      if (e instanceof Cancelled) setStatus("Cancelled");
+      else {
+        showError(e instanceof Error ? e.message : String(e));
+        setStatus("Analysis failed");
+      }
+    } finally {
+      try {
+        session.applyTheme(null);
+        session.showPage("base");
+      } catch {
+      }
+      setBusy(false);
+    }
+  }
+  function renderReview(p, a, missing, stateCount) {
+    const box = $("#reviewBody");
+    box.textContent = "";
+    const pl = p.payload;
+    const cfg = pl.config;
+    box.appendChild(el("div", "rv-title", "What will be created"));
+    const rows = [["Frames", pl.frames.length], ["Sizes", cfg.sizes.map((s) => s.w + (s.h ? "\xD7" + s.h : "")).join(", ")]];
+    if (pl.frames.some((f) => f.theme)) rows.push(["Color modes (full frames)", [...new Set(pl.frames.map((f) => f.theme))].join(", ")]);
+    rows.push(["Auto Layout frames", a.layout.auto], ["Absolute-positioned groups", a.layout.none]);
+    rows.push(["Variables", cfg.variableMode === "figma" ? "only from this file" : `${a.tokens.colors.length} color \xB7 ${a.tokens.floats.length} number${pl.themes ? " \xB7 modes: " + cfg.themes.join(", ") : ""}`]);
+    rows.push(["Figma styles", cfg.styleMode === "off" ? "off" : `${cfg.styleMode} (${a.tokens.textStyles.length} text, ${a.tokens.effects.length} effect)`]);
+    rows.push(["Prototype", cfg.prototype === "off" ? "off" : cfg.prototype === "flat" ? "separate page, design only" : "separate page, with components"]);
+    rows.push(["Assets", `${p.stats.assets - p.stats.assetFails} of ${p.stats.assets} downloaded`]);
+    box.appendChild(kv(rows));
+    if (cfg.importType === "components") {
+      box.appendChild(el("div", "rv-title", "Components")).appendChild(el("span", "", p.defs.length ? `${p.defs.length} found \xB7 ${stateCount} state variant(s)` : "none found"));
+      const list = el("div", "check-list");
+      p.defs.forEach((d) => {
+        var _a;
+        const lab = el("label", "checkbox-row");
+        const cb = el("input");
+        cb.type = "checkbox";
+        cb.checked = true;
+        cb.addEventListener("change", () => {
+          if (cb.checked) p.excluded.delete(d.key);
+          else p.excluded.add(d.key);
+        });
+        const states = d.variantProps.includes("State") ? " \xB7 states" : "";
+        const tabs = d.variantProps.includes("Tab") ? ` \xB7 ${d.variants.length} tabs` : "";
+        const looks = d.variantProps.includes("Variant") ? ` \xB7 ${d.variants.filter((v) => v.props.State === void 0 || v.props.State === "Default").length} looks` : "";
+        lab.append(cb, document.createTextNode(`[${d.category || "Component"}] ${d.name} \u2014 ${(_a = d.uses) != null ? _a : 0} uses${looks}${tabs}${states}${d.texts.length ? ` \xB7 ${d.texts.length} text props` : ""}`));
+        list.appendChild(lab);
+      });
+      box.appendChild(list);
+      if (!p.defs.length) box.appendChild(el("p", "note", "No repeated identical structures were found, so nothing becomes a component."));
+    }
+    if (p.fontRows.length) {
+      box.appendChild(el("div", "rv-title", "Fonts not available in Figma"));
+      box.appendChild(el("p", "note", "Search any Figma font as a replacement. Replacing fonts can change text widths and line breaks."));
+      p.fontRows.forEach(([family, pk], i) => {
+        var _a, _b;
+        const w = el("div");
+        w.style.marginBottom = "10px";
+        w.append(el("div", "label", family), el("div", "font-status missing", `${(_b = (_a = missing[i]) == null ? void 0 : _a.nodes) != null ? _b : 0} text layer(s)`), pk.el);
+        box.appendChild(w);
+      });
+    }
+    const nl = notesList(pl.warnings, "notes & limitations");
+    if (nl) box.appendChild(nl);
+  }
+  async function generate() {
+    const p = state.prepared;
+    if (!p) return;
+    clearNotice();
+    clearError();
+    state.cancelled = false;
+    setBusy(true, "Generating\u2026");
+    try {
+      const fontMap = { ...p.payload.fontMap };
+      p.fontRows.forEach(([f, pk]) => {
+        fontMap[f] = pk.get();
+      });
+      const payload = { ...p.payload, fontMap, components: p.defs.filter((d) => !p.excluded.has(d.key)) };
+      setStatus("Building layers in Figma\u2026");
+      setProgress(0.05);
+      state.requestId = `imp-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+      const done = new Promise((resolve, reject) => {
+        state.pending = { resolve, reject };
+      });
+      send({ type: "START_IMPORT", requestId: state.requestId, payload });
+      const report = await done;
+      renderDone(report);
+      setStatus(report.cancelled ? "Cancelled" : `Done \u2014 ${report.rootIds.length} frame(s) created`);
+      setStage("done");
+    } catch (e) {
+      if (!(e instanceof Cancelled)) {
+        showError(e instanceof Error ? e.message : String(e));
+        setStatus("Import failed");
+      }
+    } finally {
+      state.pending = null;
+      setBusy(false);
+    }
+  }
+  $("#importButton").addEventListener("click", () => {
+    if (state.busy) return;
+    if (state.stage === "source") void loadSource();
+    else if (state.stage === "options") void analyzeAll();
+    else void generate();
+  });
+  $("#jsRetry").addEventListener("click", () => {
+    var _a;
+    if (state.busy) return;
+    $("#runScripts").checked = true;
+    (_a = state.session) == null ? void 0 : _a.close();
+    state.session = null;
+    void loadSource();
+  });
+  $("#backButton").addEventListener("click", () => {
+    var _a;
+    if (state.busy) return;
+    clearNotice();
+    clearError();
+    if (state.stage === "options") {
+      (_a = state.session) == null ? void 0 : _a.close();
+      state.session = null;
+      setStage("source");
+    } else setStage("options");
+  });
+  $("#newButton").addEventListener("click", () => {
+    var _a;
+    if (state.busy) return;
+    (_a = state.session) == null ? void 0 : _a.close();
+    state.session = null;
+    state.prepared = null;
+    clearError();
+    setStage("source");
+  });
+  $("#cancelButton").addEventListener("click", () => {
+    state.cancelled = true;
+    setStatus("Cancelling\u2026");
+    if (state.requestId) send({ type: "CANCEL_IMPORT", requestId: state.requestId });
+  });
+  window.onmessage = (e) => {
+    var _a, _b;
+    const m = e.data && e.data.pluginMessage;
+    if (!m || typeof m.type !== "string") return;
+    switch (m.type) {
+      case "AVAILABLE_FONTS":
+        state.fonts = m.fonts;
+        $("#fontCount").textContent = `${Object.keys(m.fonts).length} Figma families`;
+        fallbackPicker.set(findFamily(m.fonts, "Inter") || Object.keys(m.fonts)[0] || "Inter");
+        break;
+      case "VARIABLES_INFO":
+        state.existing = { colorCount: m.colorCount, floatCount: m.floatCount };
+        $("#existingVars").textContent = `This file has ${m.colorCount} color and ${m.floatCount} number variable(s) in ${m.collections.length} collection(s)${m.collections.length ? `: ${m.collections.slice(0, 4).join(", ")}${m.collections.length > 4 ? "\u2026" : ""}` : ""}.`;
+        refreshVarNote();
+        break;
+      case "FETCH_RESPONSE": {
+        const cb = netPending.get(m.id);
+        if (cb) {
+          netPending.delete(m.id);
+          cb(m);
+        }
+        break;
+      }
+      case "IMPORT_PROGRESS":
+        if (m.requestId === state.requestId) {
+          setProgress(0.05 + 0.95 * (m.total ? m.done / m.total : 0));
+          setStatus(`${m.stage}\u2026 ${m.done}/${m.total}`);
+        }
+        break;
+      case "IMPORT_COMPLETE":
+        if (m.requestId === state.requestId) (_a = state.pending) == null ? void 0 : _a.resolve(m.report);
+        break;
+      case "IMPORT_ERROR":
+        if (m.requestId === state.requestId) (_b = state.pending) == null ? void 0 : _b.reject(new Error(m.message));
+        break;
+    }
+  };
+  send({ type: "GET_AVAILABLE_FONTS" });
+  send({ type: "GET_VARIABLES" });
+  setStage("source");
+})();
+</script>
+</body>
+</html>

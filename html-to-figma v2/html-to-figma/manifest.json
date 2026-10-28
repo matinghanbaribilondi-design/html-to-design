@@ -1,0 +1,13 @@
+{
+  "name": "HTML to Figma",
+  "id": "0000000000000000000",
+  "api": "1.0.0",
+  "main": "dist/code.js",
+  "ui": "dist/ui.html",
+  "editorType": ["figma"],
+  "documentAccess": "dynamic-page",
+  "networkAccess": {
+    "allowedDomains": ["*"],
+    "reasoning": "Only used when YOU enter a website URL, an optional proxy, or when the page you import references images. Pasted HTML and local files stay on your machine unless they link to remote resources."
+  }
+}
