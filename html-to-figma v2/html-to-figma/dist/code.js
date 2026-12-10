@@ -20,6 +20,84 @@
   };
   var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
 
+  // src/main/board.ts
+  var clean = (s) => s.replace(/[\u0000-\u001f]/g, " ").replace(/\s+/g, " ").trim();
+  function planBoard(items) {
+    const themes = [...new Set(items.map((i) => i.spec.theme || "Default"))];
+    themes.sort((a, b) => a === "Light" ? -1 : b === "Light" ? 1 : a === "Dark" ? -1 : b === "Dark" ? 1 : 0);
+    const groups = /* @__PURE__ */ new Map();
+    items.forEach((item, index) => {
+      const key = `${item.spec.group || "Pages"}|${item.spec.pageId}`;
+      const list = groups.get(key) || [];
+      list.push({ index, item });
+      groups.set(key, list);
+    });
+    const rank = { "Public website": 0, "Customer workspace": 1, "Administration": 2 };
+    const pages = [...groups.values()].sort((a, b) => {
+      var _a, _b, _c, _d;
+      return ((_a = rank[a[0].item.spec.group || "Pages"]) != null ? _a : 3) - ((_b = rank[b[0].item.spec.group || "Pages"]) != null ? _b : 3) || ((_c = a[0].item.spec.order) != null ? _c : a[0].index) - ((_d = b[0].item.spec.order) != null ? _d : b[0].index);
+    });
+    const sections = [];
+    pages.forEach((entries, order) => {
+      const spec = entries[0].item.spec, number = String(order + 1).padStart(2, "0");
+      const widths = [...new Set(entries.map((e) => e.item.spec.width))].sort((a, b) => b - a);
+      const columnWidths = themes.map((t) => Math.max(0, ...entries.filter((e) => (e.item.spec.theme || "Default") === t).map((e) => e.item.width)));
+      const cells = [];
+      let y2 = 80;
+      for (const width of widths) {
+        const states = [...new Set(entries.filter((e) => e.item.spec.width === width).map((e) => e.item.spec.overlayId || (e.item.spec.motion ? `motion-${e.item.spec.motion.index}` : "base")))];
+        for (const state of states) {
+          let x = 64, rowH = 0;
+          themes.forEach((theme, col) => {
+            const matches = entries.filter((e) => e.item.spec.width === width && (e.item.spec.theme || "Default") === theme && (e.item.spec.overlayId || (e.item.spec.motion ? `motion-${e.item.spec.motion.index}` : "base")) === state);
+            for (const e of matches) {
+              const label = e.item.spec.overlayId || e.item.spec.motion ? clean(e.item.spec.name) : clean(spec.page);
+              cells.push({ index: e.index, x, y: y2, name: `${number} / ${label} / ${width}px / ${theme}` });
+              rowH = Math.max(rowH, e.item.height);
+            }
+            x += columnWidths[col] + 120;
+          });
+          y2 += rowH + 120;
+        }
+      }
+      sections.push({ name: `${number} / ${clean(spec.group || "Pages")} / ${clean(spec.page)}`, x: 0, y: 0, width: columnWidths.reduce((a, b) => a + b, 0) + Math.max(0, themes.length - 1) * 120 + 128, height: y2 - 120 + 64, cells });
+    });
+    let y = 0;
+    for (let i = 0; i < sections.length; ) {
+      const group = pages[i][0].item.spec.group;
+      const shelf = [];
+      for (let n = 0; n < 2 && i < sections.length && pages[i][0].item.spec.group === group; n++, i++) shelf.push(sections[i]);
+      let x = 0;
+      for (const section of shelf) {
+        section.x = x;
+        section.y = y;
+        x += section.width + 240;
+      }
+      y += Math.max(...shelf.map((s) => s.height)) + 240;
+    }
+    return sections;
+  }
+
+  // src/main/journal.ts
+  var resources = null;
+  function beginImport() {
+    resources = [];
+  }
+  function trackCreated(resource) {
+    resources == null ? void 0 : resources.push(resource);
+    return resource;
+  }
+  function finishImport(rollback) {
+    const pending = resources;
+    resources = null;
+    if (rollback) for (const resource of (pending || []).reverse()) {
+      try {
+        resource.remove();
+      } catch (e) {
+      }
+    }
+  }
+
   // src/utils/validate.ts
   var isObj = (v) => typeof v === "object" && v !== null;
   function parseUIMessage(raw) {
@@ -93,7 +171,7 @@
     return out;
   }
   async function buildPrototype(built, mode, report) {
-    const page = figma.createPage();
+    const page = trackCreated(figma.createPage());
     page.name = mode === "flat" ? "Prototype" : "Prototype (components)";
     const pageFrames = /* @__PURE__ */ new Map();
     const overlayFrames = /* @__PURE__ */ new Map();
@@ -108,11 +186,12 @@
       y += Math.max(...built.filter((b) => b.spec.width === w).map((b) => b.frame.height)) + 200;
     }
     const seen = /* @__PURE__ */ new Set();
+    const motionGroups = /* @__PURE__ */ new Map();
     for (const b of built) {
       const key = `${b.spec.pageId}|${b.spec.overlayId || ""}|${b.spec.width}`;
       if (seen.has(key)) continue;
       seen.add(key);
-      const cl = b.frame.clone();
+      const cl = trackCreated(b.frame.clone());
       page.appendChild(cl);
       if (mode === "flat") {
         let guard = 0, inst;
@@ -125,6 +204,11 @@
           }
         }
       }
+      if (b.spec.motion) {
+        const group = motionGroups.get(b.spec.motion.group) || [];
+        group.push({ spec: b.spec, frame: cl });
+        motionGroups.set(b.spec.motion.group, group);
+      }
       const w = b.spec.width;
       cl.x = cursor.get(w);
       cl.y = rowY.get(w);
@@ -134,14 +218,23 @@
       else pageFrames.set(`${b.spec.pageId}|${w}`, cl);
       for (const h of collectLinks(b.spec.ir, cl)) if (h.link.kind !== "variant") pending.push({ node: h.node, link: h.link, width: w });
     }
+    for (const group of motionGroups.values()) {
+      group.sort((a, b) => a.spec.motion.index - b.spec.motion.index);
+      for (let i = 0; i < group.length; i++) {
+        const current = group[i];
+        const next = group[i + 1] || (current.spec.motion.loop ? group[0] : null);
+        if (!next) continue;
+        await current.frame.setReactionsAsync([{ trigger: { type: "AFTER_TIMEOUT", timeout: 0.01 }, actions: [{ type: "NODE", destinationId: next.frame.id, navigation: "NAVIGATE", transition: { type: "SMART_ANIMATE", easing: { type: "LINEAR" }, duration: i === group.length - 1 ? 0.01 : current.spec.motion.duration }, resetVideoPosition: false }] }]);
+      }
+    }
     let wired = 0, failed = 0, firstErr = "";
     for (const p of pending) {
       try {
         let action = null;
-        if (p.link.kind === "close") action = { type: "BACK" };
+        if (p.link.kind === "close") action = { type: "CLOSE" };
         else {
           const dest = p.link.kind === "page" ? pageFrames.get(`${p.link.target}|${p.width}`) : overlayFrames.get(`${p.link.target}|${p.width}`);
-          if (dest) action = { type: "NODE", destinationId: dest.id, navigation: "NAVIGATE", transition: null, resetVideoPosition: false };
+          if (dest) action = { type: "NODE", destinationId: dest.id, navigation: p.link.kind === "overlay" ? "OVERLAY" : "NAVIGATE", transition: p.link.kind === "overlay" ? { type: "DISSOLVE", easing: { type: "EASE_OUT" }, duration: 0.2 } : { type: "SMART_ANIMATE", easing: { type: "EASE_IN_AND_OUT" }, duration: 0.3 }, resetVideoPosition: false };
         }
         if (!action) continue;
         await p.node.setReactionsAsync([{ actions: [action], trigger: { type: "ON_CLICK" } }]);
@@ -153,14 +246,12 @@
     }
     if (failed) report.warnings.push(`${failed} interaction(s) could not be added (${firstErr}).`);
     const first = [...pageFrames.values()][0];
-    if (first) {
-      try {
-        page.flowStartingPoints = [{ nodeId: first.id, name: "Start" }];
-      } catch (e) {
-      }
+    try {
+      page.flowStartingPoints = [...first ? [{ nodeId: first.id, name: "Start" }] : [], ...[...motionGroups.values()].map((g) => ({ nodeId: g[0].frame.id, name: `${g[0].frame.name} \xB7 Play motion` }))];
+    } catch (e) {
     }
     report.prototype = { frames: seen.size, links: wired, found: pending.length, page: page.name };
-    if (!wired) report.warnings.push(`Prototype page created with ${pending.length} candidate link(s) but none could be connected. Links are inferred only from in-page navigation (tabs, #anchors, data-tab, modal buttons); ordinary links to other URLs are not followed.`);
+    if (!wired && !motionGroups.size) report.warnings.push(`Prototype page created with ${pending.length} candidate link(s) but none could be connected. Links are inferred only from in-page navigation (tabs, #anchors, data-tab, modal buttons); ordinary links to other URLs are not followed.`);
     return page;
   }
 
@@ -189,7 +280,9 @@
       this.frameKey = "";
       this.compPage = null;
       this.compCursor = { x: 0, y: 0, rowH: 0 };
+      this.geometryFallbacks = 0;
       this.compNames = /* @__PURE__ */ new Map();
+      this.textFits = 0;
       this.sections = /* @__PURE__ */ new Map();
       p.components.forEach((d) => this.defs.set(d.key, d));
     }
@@ -203,6 +296,7 @@
       const root = await this.makeFrame(ir, true);
       root.name = name;
       await this.buildChildren(ir, root);
+      this.tick();
       this.report.fonts = [...this.fontNotes.values()];
       return root;
     }
@@ -211,6 +305,7 @@
         if (this.isCancelled()) return;
         await this.buildChild(c, frame);
       }
+      this.verifyFrameGeometry(ir, frame);
     }
     async buildChild(ir, parent) {
       const parentAuto = parent.layoutMode !== "NONE";
@@ -232,7 +327,7 @@
         }
       } catch (e) {
         this.report.warnings.push(`Layer "${ir.name || ir.tag}" could not be built (${errMsg2(e)}); an empty frame was placed instead.`);
-        const f = figma.createFrame();
+        const f = trackCreated(figma.createFrame());
         f.name = `${ir.name || ir.tag} (failed)`;
         f.fills = [];
         f.resize(Math.max(1, ir.rect.w), Math.max(1, ir.rect.h));
@@ -242,6 +337,27 @@
       this.place(node, ir, parent, parentAuto);
       this.tick();
       await this.maybeYield();
+    }
+    /** Validate actual native Auto Layout, not only the pre-build simulation. */
+    verifyFrameGeometry(ir, frame) {
+      if (this.isCancelled() || frame.layoutMode === "NONE" || frame.children.length !== ir.children.length) return;
+      const tolerance = this.p.config.sizing === "fixed" ? 2 : 8;
+      const drift = frame.children.some((node, i) => {
+        const r = ir.children[i].rect;
+        return Math.max(Math.abs(node.x - r.x), Math.abs(node.y - r.y), Math.abs(node.width - r.w), Math.abs(node.height - r.h)) > tolerance;
+      });
+      if (!drift) return;
+      frame.layoutMode = "NONE";
+      frame.resize(Math.max(1, ir.rect.w), Math.max(1, ir.rect.h));
+      frame.children.forEach((node, i) => {
+        const r = ir.children[i].rect;
+        if ("resize" in node) node.resize(Math.max(1, r.w), Math.max(1, r.h));
+        node.x = r.x;
+        node.y = r.y;
+      });
+      this.report.counts.autoLayouts--;
+      this.geometryFallbacks++;
+      if (this.geometryFallbacks <= 10) this.report.warnings.push(`"${ir.name}" kept measured positions because native Auto Layout drifted by more than ${tolerance}px.`);
     }
     uniqueComponentName(base) {
       const n = (this.compNames.get(base) || 0) + 1;
@@ -261,7 +377,7 @@
         if (!parentAuto) {
           node.x = ir.rect.x;
           node.y = ir.rect.y;
-          if (ir.kind === "text" && ir.text && !ir.text.multiline) {
+          if (this.p.config.sizing !== "fixed" && ir.kind === "text" && ir.text && !ir.text.multiline) {
             if (ir.text.style.align === "RIGHT") node.x = ir.rect.x + ir.rect.w - node.width;
             else if (ir.text.style.align === "CENTER") node.x = ir.rect.x + (ir.rect.w - node.width) / 2;
           }
@@ -296,7 +412,7 @@
       }
     }
     async makeFrame(ir, isRoot) {
-      const f = figma.createFrame();
+      const f = trackCreated(figma.createFrame());
       f.name = ir.name || "Frame";
       f.fills = [];
       f.clipsContent = ir.box.clip;
@@ -345,6 +461,10 @@
     }
     /** CSS linear-gradient -> Figma linear gradient paint (handles in the node's unit square). */
     gradientPaint(l, w, h) {
+      if (l.kind === "radial") {
+        const [cx, cy] = l.center, [rx, ry] = l.radius;
+        return { type: "GRADIENT_RADIAL", gradientTransform: [[1 / (2 * rx), 0, 0.5 - cx / (2 * rx)], [0, 1 / (2 * ry), 0.5 - cy / (2 * ry)]], gradientStops: l.stops.map((s) => ({ position: s.pos, color: s.color })) };
+      }
       const rad = l.angle * Math.PI / 180;
       const dx = Math.sin(rad), dy = -Math.cos(rad);
       const L = Math.abs(w * Math.sin(rad)) + Math.abs(h * Math.cos(rad));
@@ -364,7 +484,7 @@
       const a = this.p.assets[src];
       if (!a || a.kind !== "svg") return;
       try {
-        const n = figma.createNodeFromSvg(a.svg);
+        const n = trackCreated(figma.createNodeFromSvg(a.svg));
         const sc = contain ? Math.min(frame.width / Math.max(1, n.width), frame.height / Math.max(1, n.height)) : Math.max(frame.width / Math.max(1, n.width), frame.height / Math.max(1, n.height));
         n.resize(Math.max(1, n.width * sc), Math.max(1, n.height * sc));
         if (tint) {
@@ -459,9 +579,11 @@
       }
       ["topLeftRadius", "topRightRadius", "bottomRightRadius", "bottomLeftRadius"].forEach((k, i) => this.bindFloat(f, k, "radius", b.radius[i]));
       if (b.opacity < 1) f.opacity = b.opacity;
-      if (b.shadows.length) {
+      if (b.shadows.length || b.blur || b.backdropBlur) {
         f.effects = this.styles.toEffects(b.shadows);
-        const es = this.styles.effectFor(b.shadows);
+        if (b.blur) f.effects = [...f.effects, { type: "LAYER_BLUR", blurType: "NORMAL", radius: b.blur, visible: true }];
+        if (b.backdropBlur) f.effects = [...f.effects, { type: "BACKGROUND_BLUR", blurType: "NORMAL", radius: b.backdropBlur, visible: true }];
+        const es = !b.blur && !b.backdropBlur ? this.styles.effectFor(b.shadows) : null;
         if (es) {
           try {
             await f.setEffectStyleIdAsync(es.id);
@@ -492,7 +614,7 @@
       const a = ir.src ? this.p.assets[ir.src] : void 0;
       if (a && a.kind === "svg") {
         try {
-          const n = figma.createNodeFromSvg(a.svg);
+          const n = trackCreated(figma.createNodeFromSvg(a.svg));
           n.name = ir.name || "Image";
           n.resize(Math.max(1, ir.rect.w), Math.max(1, ir.rect.h));
           this.report.counts.svgs++;
@@ -501,7 +623,7 @@
           this.report.warnings.push(`SVG image failed: ${errMsg2(e)}`);
         }
       }
-      const r = figma.createRectangle();
+      const r = trackCreated(figma.createRectangle());
       r.name = ir.name || "Image";
       r.resize(Math.max(1, ir.rect.w), Math.max(1, ir.rect.h));
       const img = ir.src ? await this.getImage(ir.src) : null;
@@ -514,7 +636,7 @@
     }
     async makeSvg(ir) {
       try {
-        const n = figma.createNodeFromSvg(ir.svg || "");
+        const n = trackCreated(figma.createNodeFromSvg(ir.svg || ""));
         n.name = ir.name || "Icon";
         if (Math.abs(n.width - ir.rect.w) > 1 || Math.abs(n.height - ir.rect.h) > 1) n.resize(Math.max(1, ir.rect.w), Math.max(1, ir.rect.h));
         if (ir.box.opacity < 1) n.opacity = ir.box.opacity;
@@ -522,7 +644,7 @@
         return n;
       } catch (e) {
         this.report.warnings.push(`Inline SVG could not be converted (${errMsg2(e)}); a placeholder was created.`);
-        const r = figma.createRectangle();
+        const r = trackCreated(figma.createRectangle());
         r.name = `${ir.name || "Icon"} (placeholder)`;
         r.resize(Math.max(1, ir.rect.w), Math.max(1, ir.rect.h));
         r.fills = [{ type: "SOLID", color: { r: 0.85, g: 0.85, b: 0.85 } }];
@@ -574,7 +696,7 @@
             this.report.styles.reused++;
             continue;
           }
-          const s = figma.createTextStyle();
+          const s = trackCreated(figma.createTextStyle());
           s.name = t.name;
           s.fontName = fn;
           s.fontSize = t.size;
@@ -593,11 +715,29 @@
       const s = t.style;
       return [s.family, Math.round(s.size), s.weight, s.italic, s.lineHeight && Math.round(s.lineHeight), s.letterSpacing, s.decoration].join("|");
     }
-    async makeText(ir) {
+    /** Keep source single lines from wrapping when the replacement font is wider. */
+    fitTextToSource(n, ir) {
       var _a;
       const t = ir.text;
+      const explicitLines = t.content.split("\n").length;
+      if (this.p.config.sizing !== "fixed" || ((_a = t.runs) == null ? void 0 : _a.length) || t.clamp || t.multiline && t.lineCount !== explicitLines) return false;
+      n.textAutoResize = "WIDTH_AND_HEIGHT";
+      let fitted = false;
+      for (let attempt = 0; attempt < 3 && n.width > ir.rect.w + 0.1; attempt++) {
+        const ratio = Math.min(1, Math.max(0.1, (ir.rect.w - 0.15) / n.width));
+        n.fontSize = Number(n.fontSize) * ratio;
+        fitted = true;
+      }
+      n.textAutoResize = "NONE";
+      n.resize(Math.max(1, ir.rect.w), Math.max(1, ir.rect.h));
+      if (fitted && ++this.textFits <= 3) this.report.warnings.push(`Text "${t.content.slice(0, 45)}" fitted to its source line width after font substitution; font size kept unbound to preserve the fit.`);
+      return fitted;
+    }
+    async makeText(ir) {
+      var _a, _b;
+      const t = ir.text;
       const s = t.style;
-      const n = figma.createText();
+      const n = trackCreated(figma.createText());
       const fn = await this.resolveFont(s.family, s.weight, s.italic);
       n.fontName = fn;
       n.characters = t.content;
@@ -607,18 +747,21 @@
       n.textAlignHorizontal = s.align;
       n.textDecoration = s.decoration;
       n.fills = [this.solid(s.color, "text")];
-      this.bindFloat(n, "fontSize", "fontSize", s.size);
-      if (t.multiline) {
+      if ((_a = t.runs) == null ? void 0 : _a.length) this.bindFloat(n, "fontSize", "fontSize", s.size);
+      if (this.p.config.sizing === "fixed") {
+        n.textAutoResize = "NONE";
+        n.resize(Math.max(1, ir.rect.w), Math.max(1, ir.rect.h));
+      } else if (t.multiline) {
         n.resize(Math.max(1, ir.rect.w), Math.max(1, ir.rect.h));
         n.textAutoResize = "HEIGHT";
-        if (t.clamp) {
-          try {
-            n.textTruncation = "ENDING";
-            n.maxLines = t.clamp;
-          } catch (e) {
-          }
-        }
       } else n.textAutoResize = "WIDTH_AND_HEIGHT";
+      if (t.clamp) {
+        try {
+          n.textTruncation = "ENDING";
+          n.maxLines = t.clamp;
+        } catch (e) {
+        }
+      }
       if (ir.box.opacity < 1) n.opacity = ir.box.opacity;
       if (t.runs && t.runs.length) {
         for (const r of t.runs) {
@@ -639,7 +782,7 @@
         return n;
       }
       await this.paintStyle(n, "fill", s.color);
-      const st = (_a = this.styleIds.get(this.styleKey(t))) != null ? _a : this.styles.existingTextFor(fn, s.size, s.lineHeight, s.letterSpacing);
+      const st = (_b = this.styleIds.get(this.styleKey(t))) != null ? _b : this.styles.existingTextFor(fn, s.size, s.lineHeight, s.letterSpacing);
       if (st) {
         try {
           await n.setTextStyleIdAsync(st.id);
@@ -647,6 +790,7 @@
         } catch (e) {
         }
       }
+      if (!this.fitTextToSource(n, ir)) this.bindFloat(n, "fontSize", "fontSize", s.size);
       this.report.counts.texts++;
       return n;
     }
@@ -654,7 +798,7 @@
     // ---------- components: properties + variants ----------
     ensureCompPage() {
       if (!this.compPage) {
-        this.compPage = figma.createPage();
+        this.compPage = trackCreated(figma.createPage());
         this.compPage.name = "Components";
       }
       return this.compPage;
@@ -667,7 +811,7 @@
       if (!sec) {
         let s = null;
         try {
-          s = figma.createSection();
+          s = trackCreated(figma.createSection());
           s.name = cat;
           page.appendChild(s);
         } catch (e) {
@@ -686,11 +830,11 @@
       try {
         await this.load({ family: "Inter", style: "Regular" });
         await this.load({ family: "Inter", style: "Bold" });
-        const cap = figma.createText();
+        const cap = trackCreated(figma.createText());
         cap.fontName = { family: "Inter", style: "Bold" };
         cap.characters = def.name;
         cap.fontSize = 14;
-        const desc = figma.createText();
+        const desc = trackCreated(figma.createText());
         desc.fontName = { family: "Inter", style: "Regular" };
         desc.fontSize = 11;
         desc.characters = def.description || def.name;
@@ -722,6 +866,7 @@
     }
     /** Sizes each section around its content and stacks the sections on the Components page. Call after all frames are built. */
     finalizeComponents() {
+      if (this.geometryFallbacks) this.report.warnings.push(`${this.geometryFallbacks} container(s) restored to measured browser geometry after native layout verification.`);
       let y = 0;
       for (const sec of this.sections.values()) {
         if (!sec.sec) continue;
@@ -748,7 +893,7 @@
       for (const v of def.variants) {
         const f = await this.makeFrame(v.ir, false);
         await this.buildChildren(v.ir, f);
-        const c = figma.createComponentFromNode(f);
+        const c = trackCreated(figma.createComponentFromNode(f));
         c.name = def.variants.length > 1 ? v.name : this.uniqueComponentName(def.name);
         c.x = 0;
         c.y = y;
@@ -792,7 +937,7 @@
             const dest = (_a = [...byName.entries()].find(([, c]) => c.name === `Tab=${h.link.target}`)) == null ? void 0 : _a[1];
             if (!dest) continue;
             try {
-              await h.node.setReactionsAsync([{ trigger: { type: "ON_CLICK" }, actions: [{ type: "NODE", destinationId: dest.id, navigation: "CHANGE_TO", transition: null, resetVideoPosition: false }] }]);
+              await h.node.setReactionsAsync([{ trigger: { type: "ON_CLICK" }, actions: [{ type: "NODE", destinationId: dest.id, navigation: "CHANGE_TO", transition: { type: "SMART_ANIMATE", easing: { type: "EASE_IN_AND_OUT" }, duration: 0.2 }, resetVideoPosition: false }] }]);
               hits++;
             } catch (e) {
               this.report.warnings.push(`Tab interaction failed: ${errMsg2(e)}`);
@@ -818,7 +963,7 @@
       const appearance = ir.component.variant || "Default";
       const vname = (_a = this.variantName(def, appearance, "Default")) != null ? _a : def.variants[0].name;
       const comp = cb.byName.get(vname);
-      const inst = comp.createInstance();
+      const inst = trackCreated(comp.createInstance());
       inst.name = ir.name || def.name;
       const props = {};
       if (def.variantProps.includes("Variant")) props.Variant = appearance;
@@ -869,7 +1014,7 @@
         const to = (state, trigger) => {
           const n = this.variantName(def, appearance, state);
           const c = n && cb.byName.get(n);
-          if (c && n !== vname) reactions.push({ trigger, actions: [{ type: "NODE", destinationId: c.id, navigation: "CHANGE_TO", transition: null, resetVideoPosition: false }] });
+          if (c && n !== vname) reactions.push({ trigger, actions: [{ type: "NODE", destinationId: c.id, navigation: "CHANGE_TO", transition: { type: "SMART_ANIMATE", easing: { type: "EASE_IN_AND_OUT" }, duration: 0.2 }, resetVideoPosition: false }] });
         };
         to("Hover", { type: "ON_HOVER" });
         to("Active", { type: "ON_PRESS" });
@@ -932,7 +1077,7 @@
             continue;
           }
           try {
-            const st = figma.createPaintStyle();
+            const st = trackCreated(figma.createPaintStyle());
             st.name = c.name;
             st.paints = [{ type: "SOLID", color: { r: c.value.r, g: c.value.g, b: c.value.b }, opacity: c.value.a }];
             s.createdPaint.set(toHex(c.value), st);
@@ -947,7 +1092,7 @@
             continue;
           }
           try {
-            const st = figma.createEffectStyle();
+            const st = trackCreated(figma.createEffectStyle());
             st.name = e.name;
             st.effects = s.toEffects(e.shadows);
             s.createdEffect.set(e.key, st);
@@ -960,7 +1105,7 @@
       return s;
     }
     toEffects(sh) {
-      return sh.map((x) => ({ type: "DROP_SHADOW", color: { r: x.color.r, g: x.color.g, b: x.color.b, a: x.color.a }, offset: { x: x.x, y: x.y }, radius: Math.max(0, x.blur), spread: x.spread, visible: true, blendMode: "NORMAL" }));
+      return sh.map((x) => ({ type: x.inset ? "INNER_SHADOW" : "DROP_SHADOW", color: { r: x.color.r, g: x.color.g, b: x.color.b, a: x.color.a }, offset: { x: x.x, y: x.y }, radius: Math.max(0, x.blur), spread: x.spread, visible: true, blendMode: "NORMAL" }));
     }
     existingPaint(c) {
       var _a;
@@ -979,7 +1124,7 @@
       return this.useExisting && this.existingPaint(c) || this.createdPaint.get(toHex(c)) || null;
     }
     eKey(sh) {
-      return JSON.stringify(sh.map((x) => [x.x, x.y, x.blur, x.spread, toHex(x.color)]));
+      return JSON.stringify(sh.map((x) => [x.x, x.y, x.blur, x.spread, !!x.inset, toHex(x.color)]));
     }
     existingEffect(sh) {
       var _a;
@@ -988,7 +1133,7 @@
       const hit = (_a = this.effect.find((s) => s.effects.length === sh.length && s.effects.every((e, i) => {
         var _a2;
         const x = sh[i];
-        return e.type === "DROP_SHADOW" && near(e.color.r, x.color.r, 0.01) && near(e.color.g, x.color.g, 0.01) && near(e.color.b, x.color.b, 0.01) && Math.abs(e.color.a - x.color.a) < 0.02 && e.offset.x === x.x && e.offset.y === x.y && Math.abs(e.radius - x.blur) < 0.5 && Math.abs(((_a2 = e.spread) != null ? _a2 : 0) - x.spread) < 0.5;
+        return e.type === (x.inset ? "INNER_SHADOW" : "DROP_SHADOW") && near(e.color.r, x.color.r, 0.01) && near(e.color.g, x.color.g, 0.01) && near(e.color.b, x.color.b, 0.01) && Math.abs(e.color.a - x.color.a) < 0.02 && e.offset.x === x.x && e.offset.y === x.y && Math.abs(e.radius - x.blur) < 0.5 && Math.abs(((_a2 = e.spread) != null ? _a2 : 0) - x.spread) < 0.5;
       }))) != null ? _a : null;
       this.memoEffect.set(k, hit);
       return hit;
@@ -1056,14 +1201,14 @@
           const name = `${col.name}/${v.name}`;
           if (v.resolvedType === "COLOR") {
             const values = [];
-            for (const m of col.modes) {
+            for (const m of col.modes.filter((m2) => m2.modeId === (figma.currentPage.explicitVariableModes[col.id] || col.defaultModeId))) {
               const r = await resolve(v, m.modeId);
               if (r && typeof r === "object" && "r" in r) values.push({ r: r.r, g: r.g, b: r.b, a: "a" in r ? r.a : 1 });
             }
             if (values.length) colors.push({ v, values, name });
           } else if (v.resolvedType === "FLOAT") {
             const values = [];
-            for (const m of col.modes) {
+            for (const m of col.modes.filter((m2) => m2.modeId === (figma.currentPage.explicitVariableModes[col.id] || col.defaultModeId))) {
               const r = await resolve(v, m.modeId);
               if (typeof r === "number") values.push(r);
             }
@@ -1128,13 +1273,14 @@
       modeIds: { primary: "", byTheme: {} },
       colorFor: (c, role, theme) => {
         var _a;
+        if (!cfg.createColorVariables) return null;
         if (theme && themes && theme !== themes.primary) {
           const v = (_a = rev.get(theme)) == null ? void 0 : _a.get(toHex(c));
-          if (v) return v;
+          return v || null;
         }
         return useExisting && findColor(c, role) || created.colors.get(toHex(c)) || null;
       },
-      floatFor: (kind, value) => useExisting && findFloat(kind, Math.round(value)) || created.floats.get(`${kind}:${Math.round(value)}`) || null
+      floatFor: (kind, value) => !cfg.createSpacingVariables ? null : useExisting && findFloat(kind, value) || (Math.abs(value - Math.round(value)) < 0.01 ? created.floats.get(`${kind}:${Math.round(value)}`) : null) || null
     };
     const wantColors = cfg.createColorVariables ? tokens.colors.filter((c) => c.value.a >= 0.999) : [];
     const wantFloats = cfg.createSpacingVariables ? tokens.floats : [];
@@ -1147,7 +1293,7 @@
     if (!toCreateColors.length && !toCreateFloats.length) return binding;
     let collection;
     try {
-      collection = figma.variables.createVariableCollection(await uniqueName(cfg.collectionName || "Imported Website"));
+      collection = trackCreated(figma.variables.createVariableCollection(await uniqueName(cfg.collectionName || "Imported Website")));
     } catch (e) {
       report.warnings.push(`Could not create a variable collection: ${msg2(e)}`);
       report.variables.failed += toCreateColors.length + toCreateFloats.length;
@@ -1174,7 +1320,7 @@
     report.variables.modes.push(themes ? themes.primary : "Default", ...modeOf.keys());
     for (const c of toCreateColors) {
       try {
-        const v = figma.variables.createVariable(c.name, collection, "COLOR");
+        const v = trackCreated(figma.variables.createVariable(c.name, collection, "COLOR"));
         v.setValueForMode(primaryId, { r: c.value.r, g: c.value.g, b: c.value.b, a: 1 });
         for (const [t, mid] of modeOf) {
           const a = c.alts && c.alts[t] && c.alts[t].a >= 0.99 ? c.alts[t] : c.value;
@@ -1185,7 +1331,9 @@
               m = /* @__PURE__ */ new Map();
               rev.set(t, m);
             }
-            m.set(toHex(c.alts[t]), v);
+            const key = toHex(c.alts[t]);
+            if (m.has(key)) m.set(key, null);
+            else m.set(key, v);
           }
         }
         created.colors.set(c.key, v);
@@ -1197,7 +1345,7 @@
     }
     for (const f of toCreateFloats) {
       try {
-        const v = figma.variables.createVariable(f.name, collection, "FLOAT");
+        const v = trackCreated(figma.variables.createVariable(f.name, collection, "FLOAT"));
         v.setValueForMode(primaryId, f.value);
         for (const mid of modeOf.values()) v.setValueForMode(mid, f.value);
         created.floats.set(f.key, v);
@@ -1220,7 +1368,7 @@
   }
 
   // src/main/code.ts
-  figma.showUI(__html__, { width: 460, height: 780, themeColors: true });
+  figma.showUI(__html__, { width: 500, height: 700, themeColors: true });
   var post = (m) => figma.ui.postMessage(m);
   var active = null;
   async function availableFonts() {
@@ -1233,9 +1381,11 @@
     return 1 + n.children.reduce((a, c) => a + countNodes(c), 0);
   }
   async function runImport(requestId, payload) {
+    var _a;
     const started = Date.now();
     const job = { id: requestId, cancelled: false };
     active = job;
+    beginImport();
     const report = {
       counts: { frames: 0, texts: 0, images: 0, svgs: 0, autoLayouts: 0, components: 0, instances: 0 },
       variables: { created: 0, bound: 0, reused: 0, failed: 0, modes: [] },
@@ -1256,7 +1406,6 @@
       post({ type: "IMPORT_PROGRESS", requestId, stage: "Preparing fonts and variables", done: 0, total });
       const avail = await availableFonts();
       const vars = await prepareVariables(payload.tokens, payload.config, payload.themes, report);
-      let doneBase = 0;
       const styles = await Styles.prepare(payload.tokens, payload.config, report);
       const builder = new Builder(
         payload,
@@ -1265,53 +1414,42 @@
         styles,
         report,
         () => job.cancelled,
-        (done) => post({ type: "IMPORT_PROGRESS", requestId, stage: "Building layers", done: doneBase + done, total })
+        (done) => post({ type: "IMPORT_PROGRESS", requestId, stage: `Building layers (${built.length + 1}/${payload.frames.length} frames)`, done: Math.min(done, total), total })
       );
       await builder.prepare();
-      const c = figma.viewport.center;
-      const pageOrder = [];
-      const rowKey = (f) => `${f.theme || ""}|${f.page}`;
-      payload.frames.forEach((f) => {
-        if (!pageOrder.includes(rowKey(f))) pageOrder.push(rowKey(f));
-      });
-      const rowY = /* @__PURE__ */ new Map();
-      const rowH = /* @__PURE__ */ new Map();
-      const cursorX = /* @__PURE__ */ new Map();
-      let y = Math.round(c.y - 300);
-      const startX = Math.round(c.x - 400);
-      for (const page of pageOrder) {
-        const frames = payload.frames.filter((f) => rowKey(f) === page);
-        rowY.set(page, y);
-        let x = startX, maxH = 0;
-        for (const spec of frames) {
-          if (job.cancelled) break;
-          const root = await builder.buildRoot(spec.ir, spec.name, `${spec.pageId}|${spec.overlayId || ""}|${spec.width}`, spec.theme);
-          const tm = spec.theme ? vars.modeIds.byTheme[spec.theme] : void 0;
-          if (tm && vars.collection) {
-            try {
-              root.setExplicitVariableModeForCollection(vars.collection, tm);
-            } catch (e) {
-              report.warnings.push(`Could not set the "${spec.theme}" mode on a frame: ${e instanceof Error ? e.message : String(e)}`);
-            }
-          }
-          root.x = x;
-          root.y = y;
-          figma.currentPage.appendChild(root);
-          built.push(root);
-          builtSpecs.push({ spec, frame: root });
-          x += Math.round(root.width) + 120;
-          maxH = Math.max(maxH, root.height);
-          doneBase = builder.done;
-        }
-        cursorX.set(page, x);
-        rowH.set(page, maxH);
-        y += Math.round(maxH) + 160;
+      const origin = figma.viewport.center;
+      for (const [index, spec] of payload.frames.entries()) {
         if (job.cancelled) break;
+        const root = await builder.buildRoot(spec.ir, spec.name, `${spec.pageId}|${spec.overlayId || ""}|${spec.width}`, spec.theme);
+        const tm = spec.theme ? vars.modeIds.byTheme[spec.theme] || (((_a = payload.themes) == null ? void 0 : _a.primary) === spec.theme ? vars.modeIds.primary : void 0) : void 0;
+        if (tm && vars.collection) root.setExplicitVariableModeForCollection(vars.collection, tm);
+        figma.currentPage.appendChild(root);
+        root.x = origin.x + index % 4 * (root.width + 120);
+        root.y = origin.y;
+        built.push(root);
+        builtSpecs.push({ spec, frame: root });
+        post({ type: "IMPORT_PROGRESS", requestId, stage: `Created ${built.length}/${payload.frames.length} frames`, done: Math.min(builder.done, total), total });
+      }
+      if (!job.cancelled) {
+        const sections = planBoard(builtSpecs.map((b) => ({ spec: b.spec, width: b.frame.width, height: b.frame.height })));
+        for (const plan of sections) {
+          const section = trackCreated(figma.createSection());
+          section.name = plan.name;
+          section.resizeWithoutConstraints(plan.width, plan.height);
+          section.x = Math.round(origin.x + plan.x);
+          section.y = Math.round(origin.y + plan.y);
+          for (const cell of plan.cells) {
+            const root = built[cell.index];
+            section.appendChild(root);
+            root.name = cell.name;
+            root.x = cell.x;
+            root.y = cell.y;
+          }
+        }
       }
       if (job.cancelled) {
-        built.forEach((r) => r.remove());
+        finishImport(true);
         report.cancelled = true;
-        if (builder.compPage) builder.compPage.remove();
       } else {
         if (payload.config.prototype !== "off" && builtSpecs.length > 1) {
           try {
@@ -1323,21 +1461,22 @@
         }
         builder.finalizeComponents();
         if (builder.compPage) report.warnings.push(`Components were placed on the "Components" page (${report.counts.components}); each place on the canvas now holds an instance.`);
-        built.forEach((r) => report.rootIds.push(r.id));
-        if (built.length) {
-          figma.currentPage.selection = built;
-          figma.viewport.scrollAndZoomIntoView(built);
+        if (job.cancelled) {
+          finishImport(true);
+          report.cancelled = true;
+        } else {
+          built.forEach((r) => report.rootIds.push(r.id));
+          if (built.length) {
+            figma.currentPage.selection = built;
+            figma.viewport.scrollAndZoomIntoView(built);
+          }
         }
       }
+      finishImport(false);
       report.durationMs = Date.now() - started;
       post({ type: "IMPORT_COMPLETE", requestId, report });
     } catch (e) {
-      built.forEach((r) => {
-        try {
-          r.remove();
-        } catch (e2) {
-        }
-      });
+      finishImport(true);
       post({ type: "IMPORT_ERROR", requestId, message: safeText(e instanceof Error ? e.message : e, 500) });
     } finally {
       active = null;

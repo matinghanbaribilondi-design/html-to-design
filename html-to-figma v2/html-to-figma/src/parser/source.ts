@@ -108,14 +108,24 @@ export async function inlineLinkedStyles(html: string, baseUrl: string): Promise
   let inlined = 0, failed = 0;
   await Promise.all(links.map(async (link) => {
     try {
-      const abs = new URL(link.getAttribute('href') || '', baseUrl).href;
+      const abs = new URL(link.getAttribute('href') || '', doc.querySelector('base[href]')?.getAttribute('href') ? new URL(doc.querySelector('base[href]')!.getAttribute('href')!, baseUrl).href : baseUrl).href;
       const res = await netFetch(abs, 'text');
       if (!res.ok || res.text === undefined) throw new Error(res.error || String(res.status));
       let css = res.text;
       if (css.length > 2_000_000) throw new Error('too large');
-      css = css.replace(/url\(\s*(["']?)(?!data:|https?:|\/\/|#)([^"')]+)\1\s*\)/g, (_m, q: string, u: string) => `url(${q}${new URL(u, abs).href}${q})`);
-      const st = doc.createElement('style'); st.textContent = css; link.replaceWith(st); inlined++;
+      css = css.replace(/url\(\s*(["']?)(?!data:|https?:|\/\/|#)([^"')]+)\1\s*\)/g, (_m, q: string, u: string) => `url(${q}${new URL(u, res.finalUrl || abs).href}${q})`);
+      const st = doc.createElement('style'); st.textContent = css;
+      if (link.hasAttribute('media')) st.setAttribute('media', link.getAttribute('media')!);
+      link.replaceWith(st); inlined++;
     } catch { failed++; }
   }));
   return { html: '<!DOCTYPE html>' + doc.documentElement.outerHTML, inlined, failed };
+}
+
+/** Detect application shells whose meaningful content can only be produced by JavaScript. */
+export function needsJavaScript(html: string): boolean {
+  const doc = new DOMParser().parseFromString(html, 'text/html');
+  if (!doc.querySelector('script')) return false;
+  const roots = doc.querySelectorAll('#app,#root,#__next,[data-reactroot]');
+  return Array.from(roots).some((r) => !r.children.length && !(r.textContent || '').trim());
 }

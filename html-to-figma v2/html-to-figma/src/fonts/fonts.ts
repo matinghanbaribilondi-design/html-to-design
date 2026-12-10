@@ -68,6 +68,11 @@ export function suggestReplacement(f: UsedFont, available: Record<string, string
     const hit = findFamily(available, s);
     if (hit) return { family: hit, reason: hit === f.family ? 'available' : 'next family in CSS font stack' };
   }
+  if (/estedad|vazir|yekan|iran|shabnam|samim|sahel/i.test(f.family)) {
+    for (const candidate of ['Vazirmatn', 'Noto Sans Arabic', 'Noto Naskh Arabic', 'Tahoma', 'Arial']) {
+      const hit = findFamily(available, candidate); if (hit) return { family: hit, reason: 'Arabic/Persian fallback family' };
+    }
+  }
   const stackText = f.stack.join(',').toLowerCase();
   const generic = /monospace|ui-monospace/.test(stackText) ? ['Roboto Mono', 'Courier New', 'Menlo']
     : /(^|,)\s*serif/.test(stackText) ? ['Georgia', 'Times New Roman', 'Noto Serif'] : [];

@@ -1,3 +1,4 @@
+import { trackCreated } from './journal';
 import type { EffectToken, ImportConfig, ImportReport, RGBA, Shadow, TokenSet } from '../shared/types';
 import { toHex } from '../utils/color';
 
@@ -39,7 +40,7 @@ export class Styles {
       for (const c of tokens.colors) {
         if (s.useExisting && s.existingPaint(c.value)) { report.styles.reused++; continue; }
         try {
-          const st = figma.createPaintStyle();
+          const st = trackCreated(figma.createPaintStyle());
           st.name = c.name; st.paints = [{ type: 'SOLID', color: { r: c.value.r, g: c.value.g, b: c.value.b }, opacity: c.value.a }];
           s.createdPaint.set(toHex(c.value), st); report.styles.created++;
         } catch (e) { report.warnings.push(`Color style "${c.name}" failed: ${msg(e)}`); }
@@ -47,7 +48,7 @@ export class Styles {
       for (const e of tokens.effects) {
         if (s.useExisting && s.existingEffect(e.shadows)) { report.styles.reused++; continue; }
         try {
-          const st = figma.createEffectStyle(); st.name = e.name; st.effects = s.toEffects(e.shadows);
+          const st = trackCreated(figma.createEffectStyle()); st.name = e.name; st.effects = s.toEffects(e.shadows);
           s.createdEffect.set(e.key, st); report.styles.created++;
         } catch (er) { report.warnings.push(`Effect style "${e.name}" failed: ${msg(er)}`); }
       }
@@ -56,7 +57,7 @@ export class Styles {
   }
 
   toEffects(sh: Shadow[]): Effect[] {
-    return sh.map((x) => ({ type: 'DROP_SHADOW' as const, color: { r: x.color.r, g: x.color.g, b: x.color.b, a: x.color.a }, offset: { x: x.x, y: x.y }, radius: Math.max(0, x.blur), spread: x.spread, visible: true, blendMode: 'NORMAL' as const }));
+    return sh.map((x) => ({ type: x.inset ? 'INNER_SHADOW' as const : 'DROP_SHADOW' as const, color: { r: x.color.r, g: x.color.g, b: x.color.b, a: x.color.a }, offset: { x: x.x, y: x.y }, radius: Math.max(0, x.blur), spread: x.spread, visible: true, blendMode: 'NORMAL' as const }));
   }
 
   private existingPaint(c: RGBA): PaintStyle | null {
@@ -73,13 +74,13 @@ export class Styles {
     return (this.useExisting && this.existingPaint(c)) || this.createdPaint.get(toHex(c)) || null;
   }
 
-  private eKey(sh: Shadow[]) { return JSON.stringify(sh.map((x) => [x.x, x.y, x.blur, x.spread, toHex(x.color)])); }
+  private eKey(sh: Shadow[]) { return JSON.stringify(sh.map((x) => [x.x, x.y, x.blur, x.spread, !!x.inset, toHex(x.color)])); }
   private existingEffect(sh: Shadow[]): EffectStyle | null {
     const k = this.eKey(sh);
     if (this.memoEffect.has(k)) return this.memoEffect.get(k)!;
     const hit = this.effect.find((s) => s.effects.length === sh.length && s.effects.every((e, i) => {
       const x = sh[i];
-      return (e.type === 'DROP_SHADOW') && near(e.color.r, x.color.r, 0.01) && near(e.color.g, x.color.g, 0.01) && near(e.color.b, x.color.b, 0.01) && Math.abs(e.color.a - x.color.a) < 0.02
+      return (e.type === (x.inset ? 'INNER_SHADOW' : 'DROP_SHADOW')) && near(e.color.r, x.color.r, 0.01) && near(e.color.g, x.color.g, 0.01) && near(e.color.b, x.color.b, 0.01) && Math.abs(e.color.a - x.color.a) < 0.02
         && e.offset.x === x.x && e.offset.y === x.y && Math.abs(e.radius - x.blur) < 0.5 && Math.abs((e.spread ?? 0) - x.spread) < 0.5;
     })) ?? null;
     this.memoEffect.set(k, hit); return hit;

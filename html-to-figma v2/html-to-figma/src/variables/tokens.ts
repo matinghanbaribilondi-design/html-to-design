@@ -41,7 +41,7 @@ export function extractTokens(roots: IRNode | IRNode[], opts: TokenOptions): Tok
       });
     }
     if (n.box.shadows.length) {
-      const key = JSON.stringify(n.box.shadows.map((x) => [x.x, x.y, x.blur, x.spread, toHex(x.color)]));
+      const key = JSON.stringify(n.box.shadows.map((x) => [x.x, x.y, x.blur, x.spread, !!x.inset, toHex(x.color)]));
       const e = effects.get(key); if (e) e.uses++; else effects.set(key, { key, shadows: n.box.shadows, uses: 1, name: '' });
     }
     addColor(n.box.bg, 'background');

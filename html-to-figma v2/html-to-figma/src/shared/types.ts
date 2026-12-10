@@ -18,13 +18,15 @@ export interface LayoutInfo {
   reason?: string;
 }
 
-export interface Shadow { x: number; y: number; blur: number; spread: number; color: RGBA }
+export interface Shadow { x: number; y: number; blur: number; spread: number; color: RGBA; inset?: boolean }
 
 export type BgLayer =
   | { kind: 'image'; src: string; scale: 'FILL' | 'FIT' | 'TILE' }
+  | { kind: 'radial'; center: [number, number]; radius: [number, number]; stops: { pos: number; color: RGBA }[] }
   | { kind: 'linear'; angle: number; stops: { pos: number; color: RGBA }[] };
 
 export interface BoxStyle {
+  blur?: number; backdropBlur?: number;
   layers?: BgLayer[]; // CSS background layers, top first (images and linear gradients)
   bg: RGBA | null;
   bgImage: { src: string; scale: 'FILL' | 'FIT' | 'TILE' } | null;
@@ -71,7 +73,7 @@ export interface IRNode {
   rect: Rect;
   box: BoxStyle;
   hints: LayoutHints;
-  text?: { content: string; style: TextStyle; multiline: boolean; clamp?: number; runs?: TextRun[] };
+  text?: { content: string; style: TextStyle; multiline: boolean; lineCount?: number; clamp?: number; runs?: TextRun[] };
   src?: string;
   fit?: 'FILL' | 'FIT';
   svg?: string;
@@ -121,6 +123,7 @@ export interface ImportConfig {
   sizes: SizeSpec[];
   pages: string[]; // page ids to import ([] = all detected)
   overlays: string[]; // modal / popup ids to import
+  overlayPresentation?: 'viewport' | 'panel';
   prototype: PrototypeMode;
   styleMode: StyleMode;
   layoutStrategy: 'auto' | 'hybrid' | 'absolute';
@@ -142,6 +145,7 @@ export interface ImportConfig {
   proxyTemplate: string;
   revealHidden: boolean;
   runScripts: boolean;
+  captureMotion?: boolean;
 }
 
 /** One variant of a component (an appearance and/or an interaction state). */
@@ -156,7 +160,7 @@ export interface ComponentDef {
   uses?: number;
 }
 
-export interface FrameSpec { name: string; theme?: string; page: string; pageId: string; overlayId?: string; ownerPageId?: string; width: number; ir: IRNode }
+export interface FrameSpec { group?: string; order?: number; sourceRoute?: string; motion?: { group: string; index: number; duration: number; loop: boolean }; name: string; theme?: string; page: string; pageId: string; overlayId?: string; ownerPageId?: string; width: number; ir: IRNode }
 
 export interface ImportPayload {
   frames: FrameSpec[];

@@ -31,7 +31,7 @@ export function resolvePairs(m: Map<string, Map<string, { c: RGBA; n: number }>>
   for (const [k, alts] of m) {
     let best: { c: RGBA; n: number } | null = null; let bestKey = '';
     for (const [kk, v] of alts) if (!best || v.n > best.n) { best = v; bestKey = kk; }
-    if (best && bestKey !== k) res.set(k, best.c);
+    if (alts.size === 1 && best && bestKey !== k) res.set(k, best.c);
   }
   return res;
 }

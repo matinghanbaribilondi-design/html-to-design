@@ -1,3 +1,4 @@
+import { trackCreated } from './journal';
 import type { AssetPayload, BoxStyle, ComponentDef, ImportPayload, ImportReport, IRNode, RGBA, TextStyleToken } from '../shared/types';
 import { toHex } from '../utils/color';
 import { findFamily, resolveFontStyle } from '../fonts/fonts';
@@ -44,6 +45,7 @@ export class Builder {
     const root = (await this.makeFrame(ir, true)) as FrameNode;
     root.name = name;
     await this.buildChildren(ir, root);
+    this.tick();
     this.report.fonts = [...this.fontNotes.values()];
     return root;
   }
@@ -53,6 +55,7 @@ export class Builder {
       if (this.isCancelled()) return;
       await this.buildChild(c, frame);
     }
+    this.verifyFrameGeometry(ir, frame);
   }
 
   private async buildChild(ir: IRNode, parent: Parent): Promise<void> {
@@ -74,12 +77,29 @@ export class Builder {
     } catch (e) {
       // One bad node must never abort the whole import: leave an empty placeholder frame and report it.
       this.report.warnings.push(`Layer "${ir.name || ir.tag}" could not be built (${errMsg(e)}); an empty frame was placed instead.`);
-      const f = figma.createFrame(); f.name = `${ir.name || ir.tag} (failed)`; f.fills = []; f.resize(Math.max(1, ir.rect.w), Math.max(1, ir.rect.h));
+      const f = trackCreated(figma.createFrame()); f.name = `${ir.name || ir.tag} (failed)`; f.fills = []; f.resize(Math.max(1, ir.rect.w), Math.max(1, ir.rect.h));
       parent.appendChild(f); node = f;
     }
     this.place(node, ir, parent, parentAuto);
     this.tick();
     await this.maybeYield(); // lets the plugin service CANCEL messages and repaint progress
+  }
+
+  private geometryFallbacks = 0;
+  /** Validate actual native Auto Layout, not only the pre-build simulation. */
+  private verifyFrameGeometry(ir: IRNode, frame: Parent): void {
+    if (this.isCancelled() || frame.layoutMode === 'NONE' || frame.children.length !== ir.children.length) return;
+    const tolerance = this.p.config.sizing === 'fixed' ? 2 : 8;
+    const drift = frame.children.some((node, i) => {
+      const r = ir.children[i].rect;
+      return Math.max(Math.abs(node.x-r.x),Math.abs(node.y-r.y),Math.abs(node.width-r.w),Math.abs(node.height-r.h)) > tolerance;
+    });
+    if (!drift) return;
+    // Preserve the browser geometry when Figma resolves constraints differently.
+    frame.layoutMode = 'NONE'; frame.resize(Math.max(1,ir.rect.w),Math.max(1,ir.rect.h));
+    frame.children.forEach((node,i) => { const r=ir.children[i].rect; if ('resize' in node) node.resize(Math.max(1,r.w),Math.max(1,r.h)); node.x=r.x;node.y=r.y; });
+    this.report.counts.autoLayouts--; this.geometryFallbacks++;
+    if (this.geometryFallbacks <= 10) this.report.warnings.push(`"${ir.name}" kept measured positions because native Auto Layout drifted by more than ${tolerance}px.`);
   }
 
   private compNames = new Map<string, number>();
@@ -101,7 +121,7 @@ export class Builder {
       if (!parentAuto) {
         node.x = ir.rect.x; node.y = ir.rect.y;
         // a hugging single-line text keeps its anchored edge when a substitute font changes its width (RTL / centered text)
-        if (ir.kind === 'text' && ir.text && !ir.text.multiline) {
+        if (this.p.config.sizing !== 'fixed' && ir.kind === 'text' && ir.text && !ir.text.multiline) {
           if (ir.text.style.align === 'RIGHT') node.x = ir.rect.x + ir.rect.w - node.width;
           else if (ir.text.style.align === 'CENTER') node.x = ir.rect.x + (ir.rect.w - node.width) / 2;
         }
@@ -132,7 +152,7 @@ export class Builder {
   }
 
   private async makeFrame(ir: IRNode, isRoot: boolean): Promise<FrameNode> {
-    const f = figma.createFrame();
+    const f = trackCreated(figma.createFrame());
     f.name = ir.name || 'Frame';
     f.fills = [];
     f.clipsContent = ir.box.clip;
@@ -167,7 +187,8 @@ export class Builder {
   }
 
   /** CSS linear-gradient -> Figma linear gradient paint (handles in the node's unit square). */
-  private gradientPaint(l: Extract<NonNullable<BoxStyle['layers']>[number], { kind: 'linear' }>, w: number, h: number): GradientPaint {
+  private gradientPaint(l: Extract<NonNullable<BoxStyle['layers']>[number], { kind: 'linear' | 'radial' }>, w: number, h: number): GradientPaint {
+    if (l.kind==='radial') {const [cx,cy]=l.center,[rx,ry]=l.radius;return {type:'GRADIENT_RADIAL',gradientTransform:[[1/(2*rx),0,.5-cx/(2*rx)],[0,1/(2*ry),.5-cy/(2*ry)]],gradientStops:l.stops.map(s=>({position:s.pos,color:s.color}))};}
     const rad = (l.angle * Math.PI) / 180;
     const dx = Math.sin(rad), dy = -Math.cos(rad);
     const L = Math.abs(w * Math.sin(rad)) + Math.abs(h * Math.cos(rad));
@@ -186,7 +207,7 @@ export class Builder {
   private async svgIcon(src: string, frame: FrameNode, tint: RGBA | null, contain: boolean): Promise<void> {
     const a = this.p.assets[src]; if (!a || a.kind !== 'svg') return;
     try {
-      const n = figma.createNodeFromSvg(a.svg);
+      const n = trackCreated(figma.createNodeFromSvg(a.svg));
       const sc = contain ? Math.min(frame.width / Math.max(1, n.width), frame.height / Math.max(1, n.height)) : Math.max(frame.width / Math.max(1, n.width), frame.height / Math.max(1, n.height));
       n.resize(Math.max(1, n.width * sc), Math.max(1, n.height * sc));
       if (tint) {
@@ -264,9 +285,11 @@ export class Builder {
     else { f.topLeftRadius = tl; f.topRightRadius = tr; f.bottomRightRadius = br; f.bottomLeftRadius = bl; }
     (['topLeftRadius', 'topRightRadius', 'bottomRightRadius', 'bottomLeftRadius'] as const).forEach((k, i) => this.bindFloat(f, k, 'radius', b.radius[i]));
     if (b.opacity < 1) f.opacity = b.opacity;
-    if (b.shadows.length) {
+    if (b.shadows.length || b.blur || b.backdropBlur) {
       f.effects = this.styles.toEffects(b.shadows);
-      const es = this.styles.effectFor(b.shadows);
+      if(b.blur)f.effects=[...f.effects,{type:'LAYER_BLUR',blurType:'NORMAL',radius:b.blur,visible:true}];
+      if(b.backdropBlur)f.effects=[...f.effects,{type:'BACKGROUND_BLUR',blurType:'NORMAL',radius:b.backdropBlur,visible:true}];
+      const es = !b.blur && !b.backdropBlur ? this.styles.effectFor(b.shadows) : null;
       if (es) { try { await f.setEffectStyleIdAsync(es.id); this.report.styles.applied++; } catch { /* keep direct effect */ } }
     }
   }
@@ -290,12 +313,12 @@ export class Builder {
     const a = ir.src ? this.p.assets[ir.src] : undefined;
     if (a && a.kind === 'svg') {
       try {
-        const n = figma.createNodeFromSvg(a.svg);
+        const n = trackCreated(figma.createNodeFromSvg(a.svg));
         n.name = ir.name || 'Image'; n.resize(Math.max(1, ir.rect.w), Math.max(1, ir.rect.h));
         this.report.counts.svgs++; return n;
       } catch (e) { this.report.warnings.push(`SVG image failed: ${errMsg(e)}`); }
     }
-    const r = figma.createRectangle();
+    const r = trackCreated(figma.createRectangle());
     r.name = ir.name || 'Image';
     r.resize(Math.max(1, ir.rect.w), Math.max(1, ir.rect.h));
     const img = ir.src ? await this.getImage(ir.src) : null;
@@ -309,7 +332,7 @@ export class Builder {
 
   private async makeSvg(ir: IRNode): Promise<SceneNode> {
     try {
-      const n = figma.createNodeFromSvg(ir.svg || '');
+      const n = trackCreated(figma.createNodeFromSvg(ir.svg || ''));
       n.name = ir.name || 'Icon';
       if (Math.abs(n.width - ir.rect.w) > 1 || Math.abs(n.height - ir.rect.h) > 1) n.resize(Math.max(1, ir.rect.w), Math.max(1, ir.rect.h));
       if (ir.box.opacity < 1) n.opacity = ir.box.opacity;
@@ -317,7 +340,7 @@ export class Builder {
       return n;
     } catch (e) {
       this.report.warnings.push(`Inline SVG could not be converted (${errMsg(e)}); a placeholder was created.`);
-      const r = figma.createRectangle();
+      const r = trackCreated(figma.createRectangle());
       r.name = `${ir.name || 'Icon'} (placeholder)`; r.resize(Math.max(1, ir.rect.w), Math.max(1, ir.rect.h));
       r.fills = [{ type: 'SOLID', color: { r: 0.85, g: 0.85, b: 0.85 } }];
       return r;
@@ -362,7 +385,7 @@ export class Builder {
       try {
         const fn = await this.resolveFont(t.family, t.weight, t.italic);
         if (this.styles.existingTextFor(fn, t.size, t.lineHeight, t.letterSpacing)) { this.report.styles.reused++; continue; }
-        const s = figma.createTextStyle();
+        const s = trackCreated(figma.createTextStyle());
         s.name = t.name; s.fontName = fn; s.fontSize = t.size;
         s.lineHeight = t.lineHeight ? { unit: 'PIXELS', value: t.lineHeight } : { unit: 'AUTO' };
         s.letterSpacing = { unit: 'PIXELS', value: t.letterSpacing };
@@ -377,10 +400,27 @@ export class Builder {
     return [s.family, Math.round(s.size), s.weight, s.italic, s.lineHeight && Math.round(s.lineHeight), s.letterSpacing, s.decoration].join('|');
   }
 
+  private textFits = 0;
+  /** Keep source single lines from wrapping when the replacement font is wider. */
+  private fitTextToSource(n: TextNode, ir: IRNode): boolean {
+    const t=ir.text!;
+    const explicitLines=t.content.split('\n').length;
+    if(this.p.config.sizing!=='fixed' || t.runs?.length || t.clamp || (t.multiline && t.lineCount!==explicitLines)) return false;
+    n.textAutoResize='WIDTH_AND_HEIGHT';
+    let fitted=false;
+    for(let attempt=0;attempt<3 && n.width>ir.rect.w+.1;attempt++){
+      const ratio=Math.min(1,Math.max(.1,(ir.rect.w-.15)/n.width));
+      n.fontSize=Number(n.fontSize)*ratio;fitted=true;
+    }
+    n.textAutoResize='NONE';n.resize(Math.max(1,ir.rect.w),Math.max(1,ir.rect.h));
+    if(fitted && ++this.textFits<=3)this.report.warnings.push(`Text "${t.content.slice(0,45)}" fitted to its source line width after font substitution; font size kept unbound to preserve the fit.`);
+    return fitted;
+  }
+
   private async makeText(ir: IRNode): Promise<SceneNode> {
     const t = ir.text!;
     const s = t.style;
-    const n = figma.createText();
+    const n = trackCreated(figma.createText());
     const fn = await this.resolveFont(s.family, s.weight, s.italic);
     n.fontName = fn;
     n.characters = t.content;
@@ -390,9 +430,14 @@ export class Builder {
     n.textAlignHorizontal = s.align;
     n.textDecoration = s.decoration;
     n.fills = [this.solid(s.color, 'text')];
-    this.bindFloat(n, 'fontSize', 'fontSize', s.size);
-    if (t.multiline) { n.resize(Math.max(1, ir.rect.w), Math.max(1, ir.rect.h)); n.textAutoResize = 'HEIGHT'; if (t.clamp) { try { n.textTruncation = 'ENDING'; n.maxLines = t.clamp; } catch { /* older files */ } } }
+    if (t.runs?.length) this.bindFloat(n, 'fontSize', 'fontSize', s.size);
+    // Fixed imports preserve the browser's line box. A substitute font must not
+    // grow Auto Layout parents and push every following section out of position.
+    if (this.p.config.sizing === 'fixed') {
+      n.textAutoResize = 'NONE'; n.resize(Math.max(1, ir.rect.w), Math.max(1, ir.rect.h));
+    } else if (t.multiline) { n.resize(Math.max(1, ir.rect.w), Math.max(1, ir.rect.h)); n.textAutoResize = 'HEIGHT'; }
     else n.textAutoResize = 'WIDTH_AND_HEIGHT';
+    if (t.clamp) { try { n.textTruncation = 'ENDING'; n.maxLines = t.clamp; } catch { /* older files */ } }
     if (ir.box.opacity < 1) n.opacity = ir.box.opacity;
     if (t.runs && t.runs.length) {
       // inline styles (bold / colored / smaller spans) as ranges
@@ -410,6 +455,7 @@ export class Builder {
     await this.paintStyle(n, 'fill', s.color);
     const st = this.styleIds.get(this.styleKey(t)) ?? this.styles.existingTextFor(fn, s.size, s.lineHeight, s.letterSpacing);
     if (st) { try { await n.setTextStyleIdAsync(st.id); this.report.styles.applied++; } catch { /* keep direct formatting */ } }
+    if (!this.fitTextToSource(n, ir)) this.bindFloat(n, 'fontSize', 'fontSize', s.size);
     this.report.counts.texts++;
     return n;
   }
@@ -417,7 +463,7 @@ export class Builder {
   // ---------- component instances ----------
   // ---------- components: properties + variants ----------
   private ensureCompPage(): PageNode {
-    if (!this.compPage) { this.compPage = figma.createPage(); this.compPage.name = 'Components'; }
+    if (!this.compPage) { this.compPage = trackCreated(figma.createPage()); this.compPage.name = 'Components'; }
     return this.compPage;
   }
 
@@ -430,7 +476,7 @@ export class Builder {
     let sec = this.sections.get(cat);
     if (!sec) {
       let s: SectionNode | null = null;
-      try { s = figma.createSection(); s.name = cat; page.appendChild(s); } catch { s = null; }
+      try { s = trackCreated(figma.createSection()); s.name = cat; page.appendChild(s); } catch { s = null; }
       sec = { sec: s, x: 80, y: 120, rowH: 0, maxX: 0 }; this.sections.set(cat, sec);
     }
     const parent: ChildrenMixin & BaseNode = sec.sec || page;
@@ -438,9 +484,9 @@ export class Builder {
     if (sec.x + cellW > 2600) { sec.x = 80; sec.y += sec.rowH + 80; sec.rowH = 0; }
     try {
       await this.load({ family: 'Inter', style: 'Regular' }); await this.load({ family: 'Inter', style: 'Bold' });
-      const cap = figma.createText();
+      const cap = trackCreated(figma.createText());
       cap.fontName = { family: 'Inter', style: 'Bold' }; cap.characters = def.name; cap.fontSize = 14;
-      const desc = figma.createText();
+      const desc = trackCreated(figma.createText());
       desc.fontName = { family: 'Inter', style: 'Regular' }; desc.fontSize = 11; desc.characters = def.description || def.name;
       desc.resize(cellW, 40); desc.textAutoResize = 'HEIGHT'; desc.opacity = 0.7;
       parent.appendChild(cap); parent.appendChild(desc);
@@ -457,6 +503,7 @@ export class Builder {
 
   /** Sizes each section around its content and stacks the sections on the Components page. Call after all frames are built. */
   finalizeComponents(): void {
+    if (this.geometryFallbacks) this.report.warnings.push(`${this.geometryFallbacks} container(s) restored to measured browser geometry after native layout verification.`);
     let y = 0;
     for (const sec of this.sections.values()) {
       if (!sec.sec) continue;
@@ -476,7 +523,7 @@ export class Builder {
     for (const v of def.variants) {
       const f = (await this.makeFrame(v.ir, false)) as FrameNode;
       await this.buildChildren(v.ir, f);
-      const c = figma.createComponentFromNode(f);
+      const c = trackCreated(figma.createComponentFromNode(f));
       c.name = def.variants.length > 1 ? v.name : this.uniqueComponentName(def.name);
       c.x = 0; c.y = y; y += Math.round(c.height) + 40;
       comps.push(c); byName.set(v.name, c);
@@ -510,7 +557,7 @@ export class Builder {
           if (h.link.kind !== 'variant') continue;
           const dest = [...byName.entries()].find(([, c]) => c.name === `Tab=${h.link.target}`)?.[1];
           if (!dest) continue;
-          try { await (h.node as unknown as FrameNode).setReactionsAsync([{ trigger: { type: 'ON_CLICK' }, actions: [{ type: 'NODE', destinationId: dest.id, navigation: 'CHANGE_TO', transition: null, resetVideoPosition: false }] }]); hits++; }
+          try { await (h.node as unknown as FrameNode).setReactionsAsync([{ trigger: { type: 'ON_CLICK' }, actions: [{ type: 'NODE', destinationId: dest.id, navigation: 'CHANGE_TO', transition: { type: 'SMART_ANIMATE', easing: { type: 'EASE_IN_AND_OUT' }, duration: 0.2 }, resetVideoPosition: false }] }]); hits++; }
           catch (e) { this.report.warnings.push(`Tab interaction failed: ${errMsg(e)}`); break; }
         }
         this.report.prototype.links += hits;
@@ -533,7 +580,7 @@ export class Builder {
     const appearance = ir.component!.variant || 'Default';
     const vname = this.variantName(def, appearance, 'Default') ?? def.variants[0].name;
     const comp = cb.byName.get(vname)!;
-    const inst = comp.createInstance();
+    const inst = trackCreated(comp.createInstance());
     inst.name = ir.name || def.name;
 
     // property values: variant selection + text copy
@@ -570,7 +617,7 @@ export class Builder {
       const reactions: Reaction[] = [];
       const to = (state: string, trigger: Trigger) => {
         const n = this.variantName(def, appearance, state); const c = n && cb.byName.get(n);
-        if (c && n !== vname) reactions.push({ trigger, actions: [{ type: 'NODE', destinationId: c.id, navigation: 'CHANGE_TO', transition: null, resetVideoPosition: false }] });
+        if (c && n !== vname) reactions.push({ trigger, actions: [{ type: 'NODE', destinationId: c.id, navigation: 'CHANGE_TO', transition: { type: 'SMART_ANIMATE', easing: { type: 'EASE_IN_AND_OUT' }, duration: 0.2 }, resetVideoPosition: false }] });
       };
       to('Hover', { type: 'ON_HOVER' }); to('Active', { type: 'ON_PRESS' });
       if (reactions.length) { try { await inst.setReactionsAsync(reactions); } catch (e) { this.report.warnings.push(`State interactions failed: ${errMsg(e)}`); } }

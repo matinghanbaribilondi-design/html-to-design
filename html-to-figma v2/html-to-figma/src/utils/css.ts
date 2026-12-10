@@ -18,19 +18,19 @@ export function parsePx(v: string, fallback = 0): number {
   return Number.isFinite(n) ? n : fallback;
 }
 
-/** Parses computed box-shadow. Inset shadows are skipped (counted in `skipped`). */
+/** Parses computed box-shadow. Both outer and inset shadows are retained. */
 export function parseShadows(v: string): { shadows: Shadow[]; skipped: number } {
   const shadows: Shadow[] = [];
   let skipped = 0;
   if (!v || v === 'none') return { shadows, skipped };
   for (const part of splitTopLevel(v)) {
-    if (/\binset\b/.test(part)) { skipped++; continue; }
+    const inset = /\binset\b/.test(part);
     const colorMatch = part.match(/rgba?\([^)]*\)|#[0-9a-fA-F]{3,8}/);
     const color = colorMatch ? parseColor(colorMatch[0]) : null;
     const nums = (colorMatch ? part.replace(colorMatch[0], '') : part).match(/-?\d*\.?\d+/g) || [];
     if (!color || nums.length < 2) { skipped++; continue; }
     const [x, y, blur = 0, spread = 0] = nums.map(Number);
-    shadows.push({ x, y, blur, spread, color });
+    shadows.push({ x, y, blur, spread, color, ...(inset ? { inset: true } : {}) });
   }
   return { shadows, skipped };
 }

@@ -74,14 +74,75 @@ Before publishing, replace the placeholder `id` in `manifest.json`.
 - **Text**: inline bold/colored/smaller spans are kept as text ranges (no more flattening); `-webkit-line-clamp` and single-line ellipsis become Figma truncation with max lines (stops long titles overlapping prices); hugging single-line text keeps its anchored edge for RTL/centered text.
 - Paint order: absolute backgrounds stay behind the text they sit under; z-index respected.
 
-## Status
-Implemented: three tabs, dark/light theme, URL/paste/local-file (+CSS/images) sources, frame presets, three conversion modes, layout strategies, font detection with confirmation dialog and manual mappings, color/spacing/radius/font-size variables bound to layers, text styles, optional placeholder Dark mode, component detection with text/image overrides, assets (raster + SVG), progress/cancel/report.
+## Current validation and remaining scope
 
-Partial: grid (equal-ish rows only), flex-wrap (as rows), non-uniform margins between siblings (falls back to absolute), inline text runs (flattened to the block's style), `object-position`, shadows (drop only).
+The importer supports optional components, new or existing local styles and variables, detected hidden panels, dialogs and color themes. Auto Layout is inferred from measured geometry; unsupported arrangements retain absolute placement to avoid corrupting the design. It does not guarantee every HTML document or every hidden application route.
 
-Not implemented: library (team) variables, page states that need JavaScript (only static hidden panels), CSS gradients, pseudo-elements, transforms/filters, JS-rendered content, web fonts from files, real dark-theme detection, effect styles.
+### CSS motion prototype capture
 
-## Limits you should know
-- URL import is a plain `fetch` from the plugin UI, so most sites fail on CORS. Use Paste/Local file, or set your own proxy in Settings (your URLs are then sent to it). Nothing goes to third parties by default.
-- Remote images are fetched only if the host allows CORS; failures become gray placeholders and are listed in the report.
-- Not yet run inside Figma itself; the Figma API calls are type-checked against `@figma/plugin-typings` only.
+Enable **Capture CSS animations** and select a prototype output. The importer samples one CSS animation cycle at three points, imports editable layers for each sample and connects them with timed Smart Animate transitions. Looping CSS animations repeat. Each capture has its own prototype starting point. Hover/press component states and tab variants also use Smart Animate; dialogs use overlay open/close actions.
+
+This is an approximation: CSS easing, multiple animations with different durations, intermediate keyframes, filters, pseudo-element animation and JavaScript/scroll timelines are not reproduced exactly. External application state, authenticated routes and routes not present in the source HTML cannot be discovered reliably from static HTML. No native Figma Motion styles are created by this implementation.
+
+### Verification
+
+```sh
+pnpm install
+pnpm exec playwright install chromium
+pnpm run typecheck
+pnpm test
+pnpm run test:browser
+```
+
+For an installed Chrome browser, set `H2F_BROWSER_CHANNEL=chrome` before running browser tests. Browser regression tests cover CSS animation geometry, page/modal/theme detection, hidden state restoration and the UI source/review/import payload. Legacy Python scripts are retained under `test:browser:legacy`; some need external fixtures and Linux paths.
+
+Build output is `dist/code.js` and `dist/ui.html`. Import `manifest.json` as a development plugin in Figma. Actual Figma rendering, variable mode behavior, component fidelity and prototype playback still require validation inside Figma.
+
+### Next acceptance work
+
+- Expand fixtures for complex grids, RTL typography, nested tabs/modals and theme-dependent DOM structures.
+- Preserve semantic color roles when one source color maps to multiple colors in another theme.
+- Improve cross-theme reuse of existing variable collections and aliases.
+- Extend animation capture to richer keyframe timelines and report unsupported effects precisely.
+- Compare editable output, geometry and responsive behavior against a shared HTML benchmark set before making competitor quality claims.
+
+## Vira import fix and interface redesign
+
+The interface adapts the actual [Watermelon Deployment Card](https://ui.watermelon.sh/animated-components/deployment-card) source to the plugin's local HTML UI: neutral surfaces, orange actions, mono metadata and real import activity. The original source and attribution are in references/. Both themes, settings, variables, review and the pinned action footer share the same palette. No remote UI scripts are loaded.
+
+- Drag one HTML file and optional CSS/images/fonts onto the plugin, or use Browse files. Remove individual files from the selected list. HTML size is limited to 80 MB; multiple HTML documents in a single drop are rejected.
+- JavaScript rendering is enabled initially so empty application shells such as Vira can produce their content. Disabling it for an empty shell stops the import with an actionable message rather than importing only a skip link.
+- **Capture app screens & dialogs** traverses explicit navigation and recognized dialog openers in the isolated preview, with a 48-screen and 16-dialog cap. It captures generated dialog contents, preserves opener targets and deduplicates equivalent route aliases. Confirm/submit actions are excluded. Routes absent from navigation, login-protected content, network-dependent states and contextual/multistep dialog variants are not guaranteed.
+- The preview tolerates same-document History API restrictions in its opaque sandbox while keeping same-origin access disabled. Host navigation is never granted.
+
+Vira regression (uses your local fixture; the source HTML is not copied into this repository):
+
+```sh
+node tests/browser/vira.mjs "C:/Users/LENOVO/Downloads/Vira-All-in-One.html"
+```
+
+Measured browser result: static input 2 nodes; rendered landing 294 extracted nodes; final two-theme payload 298 nodes and 119 text layers per theme at 1440 × 4418. Capture found 22 distinct screens and 8 generated dialogs, producing 60 theme frame specifications. These are browser/parser measurements, not a claim of verified pixel fidelity in Figma.
+
+## Desktop transport regression
+
+Figma Desktop wraps the UI in multiple sandbox frames. Host messages are accepted from ancestor windows (and native null-source relays); messages from child page previews are rejected. A direct-parent-only check dropped progress and completion messages even after layers were created. `tests/bridge.test.ts` covers the ancestor chain, and the browser regression now verifies `IMPORT_COMPLETE -> Done` with enabled controls, rather than stopping at payload generation.
+
+Linked-screen capture is enabled initially. Its 90-second budget allows for background iframe timer throttling in Desktop; individual captures report their screen count and title. Single-page rendering retains its 25-second budget.
+
+
+## Preserve source visibility
+
+Imports preserve source scrollports, clipping and hidden UI by default, including CSS-hidden line breaks and offscreen skip links. The opacity:0 reveal option is opt-in. Runtime entrance animations settle separately from persistent hidden states. Native checkbox/radio controls and select arrows are editable; dynamic form values are serialized with the snapshot. Fixed single-line replacement text is fitted to source width to avoid unexpected wrapping. Original fonts are still required for identical typography.
+
+Focused Vira API catalog regression:
+
+```sh
+node tests/browser/api-catalog.mjs "C:/Users/LENOVO/Downloads/Vira-All-in-One.html"
+```
+
+
+## Choose pages and dialog states
+
+Pages and dialogs use separate scope cards. Choose pages / Choose dialogs opens a searchable picker with owner-page details and a script-disabled source preview. Changes are staged until Apply selection; Cancel and Escape discard the draft. Select results and Clear results affect only the current search, preserving hidden search matches.
+
+Dialog output has two explicit modes: Page + dialog captures the source viewport (900px by default), while Dialog only imports the measured panel. Closed states in the base pages are preserved. Inline spacing around styled units is retained. The selection UI uses one scroll surface rather than nested scroll lists; font menus open outside clipped panels.

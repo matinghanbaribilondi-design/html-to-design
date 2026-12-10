@@ -19,9 +19,10 @@ describe('color utils', () => {
   });
   it('parses shadows', () => {
     const { shadows, skipped } = parseShadows('rgba(0, 0, 0, 0.1) 0px 4px 6px -1px, rgba(0,0,0,0.2) 0px 1px 2px 0px inset');
-    expect(shadows).toHaveLength(1);
+    expect(shadows).toHaveLength(2);
     expect(shadows[0]).toMatchObject({ x: 0, y: 4, blur: 6, spread: -1 });
-    expect(skipped).toBe(1);
+    expect(shadows[1].inset).toBe(true);
+    expect(skipped).toBe(0);
   });
 });
 

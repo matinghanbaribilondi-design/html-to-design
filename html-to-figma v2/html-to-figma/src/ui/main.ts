@@ -1,9 +1,12 @@
+import { presentOverlay } from '../converter/overlays';
+import { SelectionPicker } from './selection';
+import { isHostSource } from './bridge';
 import type { ComponentDef, FrameSpec, ImportConfig, ImportPayload, ImportReport, IRNode, MainToUI, RGBA, SizeSpec, TokenSet, UIToMain, VariableMode } from '../shared/types';
 import { LIMITS } from '../shared/types';
 import { Session, Detection, PageDef, OverlayDef } from '../parser/session';
 import { loadAssets } from '../parser/assets';
 import { prerender } from '../parser/prerender';
-import { fetchHtml, inlineLinkedStyles, readLocalFiles, validateUrl } from '../parser/source';
+import { fetchHtml, inlineLinkedStyles, readLocalFiles, validateUrl, needsJavaScript } from '../parser/source';
 import { analyze, layoutOptions } from '../converter/analyze';
 import { applyLayout } from '../layout/infer';
 import { pairThemes, resolvePairs } from '../converter/themes';
@@ -41,7 +44,7 @@ interface Prepared {
 
 const state = {
   stage: 'source' as Stage,
-  source: 'url' as ImportConfig['source'],
+  source: 'file' as ImportConfig['source'],
   importType: 'design' as ImportConfig['importType'],
   varMode: 'html' as VariableMode,
   fonts: {} as Record<string, string[]>,
@@ -64,7 +67,15 @@ setTransport((url, as) => new Promise<NetResult>((resolve) => {
 }));
 
 // ---------- helpers ----------
-const setStatus = (m: string) => { $('#footerStatus').textContent = m; };
+let lastActivity = '';
+const setStatus = (m: string) => {
+  $('#footerStatus').textContent = m;
+  if (m === lastActivity) return; lastActivity = m;
+  const log = $('#activityLog'); const row = el('li');
+  row.append(el('time', '', new Date().toLocaleTimeString([], {hour12:false})), document.createTextNode(m));log.prepend(row);
+  while (log.children.length > 60) log.lastElementChild?.remove();
+  $('#activityCount').textContent = `${log.children.length} events`;
+};
 function notify(m: string) { const t = $('#toast'); t.textContent = m; t.classList.add('visible'); setStatus('Action required'); }
 const clearNotice = () => $('#toast').classList.remove('visible');
 function setProgress(f: number | null) { $('#progress').classList.toggle('visible', f !== null); if (f !== null) $('#progressBar').style.width = `${Math.round(Math.min(1, Math.max(0, f)) * 100)}%`; }
@@ -73,11 +84,19 @@ const checkCancel = () => { if (state.cancelled) throw new Cancelled(); };
 const selectedSizes = () => state.sizes.filter((s) => s.on).sort((a, b) => b.w - a.w);
 
 // ---------- searchable font picker ----------
+let pickerSequence = 0;
 function fontPicker(initial: string, onChange?: (v: string) => void): { el: HTMLElement; get: () => string; set: (v: string) => void } {
   const wrap = el('div', 'picker');
   const input = el('input', 'field') as HTMLInputElement;
   input.placeholder = 'Search fonts…'; input.setAttribute('aria-label', 'Search Figma fonts'); input.autocomplete = 'off';
   const list = el('ul', 'picker-list'); list.setAttribute('role', 'listbox');
+  list.id=`font-options-${++pickerSequence}`;list.setAttribute('popover','manual');
+  input.setAttribute('role','combobox');input.setAttribute('aria-autocomplete','list');input.setAttribute('aria-controls',list.id);input.setAttribute('aria-expanded','false');
+  const place=()=>{const r=input.getBoundingClientRect(),below=innerHeight-r.bottom-10,above=r.top-10;const useAbove=below<180&&above>below;const height=Math.max(60,Math.min(220,useAbove?above:below));list.style.cssText=`position:fixed;inset:auto;margin:0;left:${Math.max(8,Math.min(r.left,innerWidth-r.width-8))}px;width:${Math.min(r.width,innerWidth-16)}px;max-height:${height}px;${useAbove?`bottom:${innerHeight-r.top+5}px`:`top:${r.bottom+5}px`}`;};
+  const open=()=>{wrap.classList.add('open');place();if(!list.matches(':popover-open'))list.showPopover?.();input.setAttribute('aria-expanded','true');};
+  const close=()=>{if(list.matches(':popover-open'))list.hidePopover?.();wrap.classList.remove('open');input.setAttribute('aria-expanded','false');input.removeAttribute('aria-activedescendant');};
+  window.addEventListener('resize',()=>{if(wrap.classList.contains('open'))place();});
+  window.addEventListener('scroll',event=>{if(wrap.classList.contains('open')&&event.target!==list){const r=input.getBoundingClientRect();if(r.bottom<=0||r.top>=innerHeight)close();else place();}},true);
   wrap.append(input, list);
   let value = initial; let hl = 0; let shown: string[] = [];
   input.value = value;
@@ -87,15 +106,15 @@ function fontPicker(initial: string, onChange?: (v: string) => void): { el: HTML
     shown = (ql ? all.filter((f) => f.toLowerCase().includes(ql)).sort((a, b) => Number(!a.toLowerCase().startsWith(ql)) - Number(!b.toLowerCase().startsWith(ql)) || a.localeCompare(b)) : [...all].sort((a, b) => a.localeCompare(b))).slice(0, 80);
     if (!shown.length) { list.appendChild(el('li', 'none', all.length ? 'No matching font' : 'Fonts are still loading…')); return; }
     hl = 0;
-    shown.forEach((f, i) => { const li = el('li', i === 0 ? 'hl' : '', f); li.setAttribute('role', 'option'); li.addEventListener('mousedown', (e) => { e.preventDefault(); pick(f); }); list.appendChild(li); });
+    shown.forEach((f, i) => { const li = el('li', i === 0 ? 'hl' : '', f); li.setAttribute('role', 'option');li.id=`${list.id}-${i}`;li.setAttribute('aria-selected',String(i===0)); li.addEventListener('mousedown', (e) => { e.preventDefault(); pick(f); }); list.appendChild(li); });
   };
-  const pick = (f: string) => { value = f; input.value = f; wrap.classList.remove('open'); onChange?.(f); };
-  input.addEventListener('focus', () => { input.select(); render(''); wrap.classList.add('open'); });
-  input.addEventListener('input', () => { render(input.value); wrap.classList.add('open'); });
-  input.addEventListener('blur', () => { wrap.classList.remove('open'); const m = findFamily(state.fonts, input.value); if (m) { value = m; onChange?.(m); } input.value = value; });
+  const pick = (f: string) => { value = f; input.value = f; close(); onChange?.(f); };
+  input.addEventListener('focus', () => { input.select(); render(''); open(); });
+  input.addEventListener('input', () => { render(input.value); open(); });
+  input.addEventListener('blur', () => { close(); const m = findFamily(state.fonts, input.value); if (m) { value = m; onChange?.(m); } input.value = value; });
   input.addEventListener('keydown', (e) => {
     const items = Array.from(list.querySelectorAll('li:not(.none)'));
-    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); hl = Math.min(items.length - 1, Math.max(0, hl + (e.key === 'ArrowDown' ? 1 : -1))); items.forEach((li, i) => li.classList.toggle('hl', i === hl)); items[hl]?.scrollIntoView({ block: 'nearest' }); }
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); hl = Math.min(items.length - 1, Math.max(0, hl + (e.key === 'ArrowDown' ? 1 : -1))); items.forEach((li, i) => {li.classList.toggle('hl', i === hl);li.setAttribute('aria-selected',String(i===hl));});if(items[hl])input.setAttribute('aria-activedescendant',items[hl].id); items[hl]?.scrollIntoView({ block: 'nearest' }); }
     else if (e.key === 'Enter') { e.preventDefault(); if (shown[hl]) pick(shown[hl]); input.blur(); }
     else if (e.key === 'Escape') { input.value = value; input.blur(); }
   });
@@ -128,7 +147,7 @@ $('#naming').addEventListener('change', () => { ($('#semanticLayers') as HTMLInp
 
 // ---------- stage machine ----------
 function setStage(s: Stage) {
-  state.stage = s;
+  state.stage = s; $('.app').classList.toggle('completed', s === 'done');
   (['source', 'options', 'review', 'done'] as Stage[]).forEach((k) => $(`#stage-${k}`).classList.toggle('hidden', k !== s));
   const order = ['source', 'options', 'review', 'done'];
   $$('#stepper li').forEach((li) => { const i = order.indexOf(li.dataset.s!); li.classList.toggle('on', li.dataset.s === s); li.classList.toggle('done', i < order.indexOf(s)); });
@@ -139,6 +158,7 @@ function framesCount(): number {
   return (state.pagesOn.size + state.overlaysOn.size) * selectedSizes().length * themes;
 }
 function updateButtons() {
+  selectionPicker.refresh();
   const label = $('#importLabel'); const back = $('#backButton'); const nw = $('#newButton'); const sum = $('#summary');
   const btn = $('#importButton') as HTMLButtonElement;
   back.style.display = 'none'; nw.style.display = 'none'; sum.style.display = 'none';
@@ -146,7 +166,7 @@ function updateButtons() {
     case 'source': label.textContent = 'Load source'; break;
     case 'options': {
       const n = framesCount(); label.textContent = n ? 'Analyze' : 'Select a page and a size';
-      sum.style.display = 'block'; sum.textContent = `${n} frame${n === 1 ? '' : 's'} = ${state.pagesOn.size} page(s) + ${state.overlaysOn.size} modal(s) × ${selectedSizes().length} size(s)${state.themesOn.size > 1 ? ` × ${state.themesOn.size} modes` : ''}`;
+      sum.style.display = 'block'; sum.textContent = `${n} frames · ${state.pagesOn.size} pages + ${state.overlaysOn.size} dialog states · ${selectedSizes().length} viewport${selectedSizes().length===1?'':'s'}${state.themesOn.size>1?` · ${state.themesOn.size} themes`:''}`;
       back.style.display = 'block'; back.textContent = 'Change source'; btn.disabled = !n || state.busy; break;
     }
     case 'review': label.textContent = 'Generate in Figma'; back.style.display = 'block'; back.textContent = 'Back to options'; break;
@@ -155,7 +175,9 @@ function updateButtons() {
   if (state.stage !== 'options') btn.disabled = state.busy;
 }
 function setBusy(b: boolean, label?: string) {
-  state.busy = b;
+  state.busy = b; $('.app').classList.toggle('busy', b);
+  for(const id of ['choosePages','chooseDialogs','pagesAll','pagesNone','dialogsAll','dialogsNone'])(document.getElementById(id) as HTMLButtonElement).disabled=b;
+  ($('#backButton') as HTMLButtonElement).disabled = b; ($('#newButton') as HTMLButtonElement).disabled = b;
   $('#cancelButton').style.display = b ? 'block' : 'none';
   if (b) { $('#importLabel').textContent = label || 'Working…'; ($('#importButton') as HTMLButtonElement).disabled = true; }
   else { setProgress(null); updateButtons(); }
@@ -173,10 +195,42 @@ $$('.source-button').forEach((b) => b.addEventListener('click', () => {
   (['url', 'html', 'file'] as const).forEach((s) => $(`#source-${s}`).classList.toggle('hidden', s !== state.source));
   clearNotice();
 }));
-$('#fileInput').addEventListener('change', () => {
+function showSelectedFiles(): void {
   const files = Array.from(($('#fileInput') as HTMLInputElement).files || []);
   const list = $('#fileList'); list.textContent = '';
-  files.forEach((f) => list.appendChild(el('li', '', `${f.name} (${Math.ceil(f.size / 1024)} KB)`)));
+  files.forEach((f) => {
+    const row = el('li', 'file-item');
+    const info = el('span', '', f.name); info.appendChild(el('small', '', `${(f.size / 1024).toFixed(0)} KB · Ready to import`));
+    const remove = el('button', 'remove-row', '×'); remove.type = 'button'; remove.setAttribute('aria-label', `Remove ${f.name}`);
+    remove.addEventListener('click', () => { if (state.busy) return; const transfer = new DataTransfer(); files.filter((x) => x !== f).forEach((x) => transfer.items.add(x)); ($('#fileInput') as HTMLInputElement).files = transfer.files; showSelectedFiles(); });
+    row.append(el('span', 'file-symbol', '</>'), info, remove); list.appendChild(row);
+  });
+  $('#dropzone').classList.toggle('has-files', files.length > 0);
+}
+$('#fileInput').addEventListener('change', showSelectedFiles);
+$('#browseFiles').addEventListener('click', () => { if (!state.busy) $('#fileInput').click(); });
+let dragDepth = 0;
+for (const event of ['dragenter', 'dragover', 'dragleave', 'drop']) document.addEventListener(event, (raw) => {
+  const e = raw as DragEvent;
+  if (!e.dataTransfer || !Array.from(e.dataTransfer.types).includes('Files')) return;
+  e.preventDefault();
+  if (state.busy) { e.dataTransfer.dropEffect = 'none'; return; }
+  if (event === 'dragenter') { dragDepth++; $('#dropzone').classList.add('dragging'); }
+  if (event === 'dragover') e.dataTransfer.dropEffect = 'copy';
+  if (event === 'dragleave' && --dragDepth <= 0) $('#dropzone').classList.remove('dragging');
+  if (event === 'drop') {
+    dragDepth = 0; $('#dropzone').classList.remove('dragging');
+    const files = Array.from(e.dataTransfer.files);
+    const htmls = files.filter((f) => /\.html?$/i.test(f.name));
+    if (htmls.length !== 1) { showError('Drop one HTML file together with its CSS, fonts and images.'); return; }
+    if (htmls[0].size > LIMITS.maxHtmlBytes) { showError('The HTML file is larger than 80 MB.'); return; }
+    const transfer = new DataTransfer(); files.forEach((f) => transfer.items.add(f));
+    ($('#fileInput') as HTMLInputElement).files = transfer.files;
+    if (state.stage !== 'source') { state.session?.close(); state.session = null; state.prepared = null; setStage('source'); }
+    ($('.tab[data-tab="import"]') as HTMLButtonElement).click();
+    ($('.source-button[data-source="file"]') as HTMLButtonElement).click();
+    clearError(); showSelectedFiles();
+  }
 });
 
 // ---------- options widgets ----------
@@ -217,15 +271,27 @@ function checkList(box: HTMLElement, items: { id: string; text: string }[], on: 
     lab.append(cb, document.createTextNode(i.text)); box.appendChild(lab);
   }
 }
-const setAll = (box: string, on: boolean, set: Set<string>) => { $$(`${box} input`).forEach((i) => { const c = i as HTMLInputElement; c.checked = on; if (on) set.add(c.dataset.id!); else set.delete(c.dataset.id!); }); updateButtons(); };
-$('#pagesAll').addEventListener('click', () => setAll('#pageList', true, state.pagesOn));
-$('#pagesNone').addEventListener('click', () => setAll('#pageList', false, state.pagesOn));
+const selectionPicker = new SelectionPicker({
+  items: kind => kind==='pages' ? (state.detection?.pages||[]).map(p=>({id:p.id,title:p.title,detail:[p.group,p.isDefault?'Default view':p.route].filter(Boolean).join(' · '),kind})) : (state.detection?.overlays||[]).map(o=>({id:o.id,title:o.title,detail:state.detection?.pages.find(p=>p.id===o.ownerPageId)?.title||'Page',kind})),
+  selected: kind => kind==='pages'?state.pagesOn:state.overlaysOn,
+  changed: ()=>updateButtons(),
+  preview: item => {
+    const session=state.session;if(!session)return null;
+    const overlay=item.kind==='dialogs'?state.detection?.overlays.find(o=>o.id===item.id):null;
+    const width=selectedSizes()[0]?.w||1440,height=selectedSizes()[0]?.h||900;
+    try {
+      session.applyTheme(null);session.setContext({pageId:overlay?.ownerPageId||item.id,overlayId:overlay?.id,width,height});
+      return {html:'<!DOCTYPE html>'+session.doc.documentElement.outerHTML,width,height};
+    } finally {session.showPage('base');session.applyTheme(null);}
+  },
+});
 
 // ---------- config ----------
 function readConfig(): ImportConfig {
   const themes = state.detection && state.detection.themes.length > 1 ? state.detection.themes.map((t) => t.name).filter((n) => state.themesOn.has(n)) : [];
   return {
     source: state.source, importType: state.importType, sizing: val('sizing') as ImportConfig['sizing'],
+    overlayPresentation: (document.querySelector<HTMLInputElement>('input[name=dialogOutput]:checked')?.value||'viewport') as 'viewport'|'panel',
     sizes: selectedSizes().map(({ w, h, label }) => ({ w, h, label })), pages: [...state.pagesOn], overlays: [...state.overlaysOn],
     prototype: val('prototype') as ImportConfig['prototype'], styleMode: val('styleMode') as ImportConfig['styleMode'],
     layoutStrategy: val('layoutMode') as ImportConfig['layoutStrategy'], autoLayoutBehavior: val('autoLayout') as ImportConfig['autoLayoutBehavior'],
@@ -234,7 +300,7 @@ function readConfig(): ImportConfig {
     variableMode: state.varMode, themes,
     createColorVariables: chk('createColorVars'), createSpacingVariables: chk('createSpacingVars'),
     collectionName: val('collectionName').trim() || 'Imported Website', variableNaming: val('variableNaming') as ImportConfig['variableNaming'],
-    askFont: chk('askFont'), fallbackFont: fallbackPicker.get() || 'Inter', proxyTemplate: val('proxy').trim(), revealHidden: chk('revealHidden'), runScripts: chk('runScripts'),
+    askFont: chk('askFont'), fallbackFont: fallbackPicker.get() || 'Inter', proxyTemplate: val('proxy').trim(), revealHidden: chk('revealHidden'), runScripts: chk('runScripts'), captureMotion: chk('captureMotion'),
   };
 }
 
@@ -299,6 +365,7 @@ async function acquire(cfg: ImportConfig): Promise<{ html: string; notes: string
   }
   const files = Array.from(($('#fileInput') as HTMLInputElement).files || []);
   if (!files.length) throw new Error('Select an HTML file first.');
+  if (files.filter((f) => /\.html?$/i.test(f.name)).length !== 1) throw new Error('Choose exactly one HTML file with its companion assets.');
   return readLocalFiles(files);
 }
 
@@ -307,15 +374,23 @@ async function loadSource() {
   try {
     setProgress(0.1);
     const cfg0 = readConfig();
-    const src = await acquire(cfg0); state.notes = src.notes;
+    const src = await acquire(cfg0); checkCancel(); state.notes = src.notes;
+    if (needsJavaScript(src.html) && !cfg0.runScripts) {
+      ($('#runScripts') as HTMLInputElement).checked = true;
+      notify('This file builds its content with JavaScript. Enable rendering below, then load it again.');
+      throw new Error('JavaScript application detected: the static HTML is empty. JavaScript rendering has been selected; press Load source again to capture the full page.');
+    }
     if (cfg0.runScripts) {
       setStatus('Running the page in an isolated sandbox…'); setProgress(0.3);
-      const pr = await prerender(src.html, selectedSizes()[0]?.w || 1440, cfg0.source === 'url');
+      const pr = await prerender(src.html, selectedSizes()[0]?.w || 1440, cfg0.source === 'url', 25000, chk('capturePages'), (count, title) => setStatus(`Capturing app screen ${count}: ${title}`));
+      checkCancel();
+      if (needsJavaScript(pr.html)) throw new Error('The page scripts did not populate the application. Check that the file is self-contained; local script network calls are blocked. ' + pr.note);
       src.html = pr.html; state.notes.push(pr.note);
     }
     setStatus('Rendering page…'); setProgress(0.5);
     state.session?.close();
     state.session = await Session.open(src.html, selectedSizes()[0]?.w || 1440);
+    checkCancel();
     state.session.setViewport(selectedSizes()[0]?.w || 1440);
     setStatus('Detecting pages, modals and color modes…'); setProgress(0.8);
     const d = state.detection = state.session.detect();
@@ -330,7 +405,7 @@ async function loadSource() {
     $('#sourceSummary').textContent = `Found: ${bits.join(' · ')}`;
     $('#jsHint').classList.toggle('hidden', !(d.jsHint.length && !cfg0.runScripts));
     if (d.jsHint.length) $('#jsHintText').textContent = `Parts of this page are built by JavaScript (${d.jsHint.map((x) => '#' + x).join(', ')} are empty without it), so they would import empty.`;
-    if (state.session.removedScripts && d.pages.length < 2) notify('This page relies on JavaScript; only its static HTML can be imported.');
+    if (!cfg0.runScripts && state.session.removedScripts && d.pages.length < 2) notify('This page relies on JavaScript; only its static HTML can be imported.');
     setStatus('Choose what to import'); setStage('options');
   } catch (e) { if (!(e instanceof Cancelled)) { showError(e instanceof Error ? e.message : String(e)); setStatus('Could not load the source'); } state.session?.close(); state.session = null; }
   finally { setBusy(false); }
@@ -358,16 +433,14 @@ async function analyzeAll() {
     let cssVars: Record<string, string> = {}; const warnings = [...state.notes]; const refs = new Set<string>(); let pairFail = false, i = 0;
 
     for (const th of themeOrder) {
-      session.applyTheme(th.primary ? null : th.name);
+
       for (const size of cfg.sizes) {
         for (const job of jobs) {
           checkCancel(); setStatus(`Measuring ${job.label} @ ${size.w}${th.name ? ' · ' + th.name : ''}…`); setProgress(0.02 + 0.45 * (i / total)); await tick();
-          session.showPage(job.pageId); if (job.overlay) session.showOverlay(job.overlay.id);
+          session.applyTheme(null); session.showPage(job.pageId); session.applyTheme(th.primary ? null : th.name); if (job.overlay) session.showOverlay(job.overlay.id);
           const ex = session.extract({ width: size.w, height: size.h, naming: cfg.naming, maxNodes: LIMITS.maxNodes, revealHidden: cfg.revealHidden });
           i++;
-          // a fixed full-screen backdrop (modal) covers the whole frame, not just the first screen
-          const vh = size.h || 900;
-          for (const c of ex.root.children) if (c.hints.position === 'fixed' && c.rect.x <= 1 && c.rect.y <= 1 && c.rect.w >= size.w * 0.95 && c.rect.h <= vh * 1.05 && c.rect.h >= vh * 0.9) c.rect.h = Math.max(c.rect.h, ex.root.rect.h);
+          if(job.overlay)presentOverlay(ex,session.overlayPanel(job.overlay.id),cfg.overlayPresentation||'viewport',size.w,size.h||900);
           if (ex.nodeCount === 0) { warnings.push(`"${job.label}" @ ${size.w} has no visible content and was skipped.`); continue; }
           if (!Object.keys(cssVars).length) cssVars = ex.cssVars;
           const key = `${job.pageId}|${job.overlay?.id || ''}|${size.w}|${size.h || ''}`;
@@ -380,8 +453,20 @@ async function analyzeAll() {
           ex.assetRefs.forEach((r) => refs.add(r)); warnings.push(...ex.warnings.map((w) => `${job.label} @ ${size.w}${th.name ? ' · ' + th.name : ''}: ${w}`));
           const suffix = [cfg.sizes.length > 1 ? String(size.w) : '', multiTheme ? th.name : ''].filter(Boolean).join(' · ');
           const name = suffix ? `${job.label} · ${suffix}` : job.label; ex.root.name = name;
-          frames.push({ name, theme: multiTheme ? th.name : undefined, page: job.title, pageId: job.pageId, overlayId: job.overlay?.id, ownerPageId: job.pageId, width: size.w, ir: ex.root });
+          frames.push({ group: det.pages.find((p) => p.id === job.pageId)?.group, order: det.pages.find((p) => p.id === job.pageId)?.order, sourceRoute: det.pages.find((p) => p.id === job.pageId)?.route, name, theme: multiTheme ? th.name : undefined, page: job.title, pageId: job.pageId, overlayId: job.overlay?.id, ownerPageId: job.pageId, width: size.w, ir: ex.root });
           ctxs.push({ pageId: job.pageId, overlayId: job.overlay?.id, width: size.w, height: size.h, theme: th.primary ? undefined : th.name }); els.push(ex.elOf);
+          if (cfg.captureMotion && cfg.prototype !== 'off') {
+            const motion = session.captureMotion({ width: size.w, height: size.h, naming: cfg.naming, maxNodes: LIMITS.maxNodes, revealHidden: false });
+            if (motion) {
+              const group = `${key}|${th.name}`;
+              motion.frames.forEach((sample, index) => {
+                sample.assetRefs.forEach((r) => refs.add(r));
+                frames.push({ ...frames[frames.length - 1], name: `${name} · Motion ${index + 1}`, pageId: `${job.pageId}:motion:${index}`, ir: sample.root, motion: { group, index, duration: motion.duration / 2, loop: motion.loop } });
+                ctxs.push({ pageId: job.pageId, overlayId: job.overlay?.id, width: size.w, height: size.h, theme: th.primary ? undefined : th.name }); els.push(sample.elOf);
+              });
+              warnings.push(`${name}: CSS animation sampled at three points; unsupported effects and JavaScript timelines may differ.`);
+            }
+          }
         }
       }
     }
@@ -485,6 +570,7 @@ async function analyzeAll() {
 
 function renderReview(p: Prepared, a: ReturnType<typeof analyze>, missing: UsedFont[], stateCount: number) {
   const box = $('#reviewBody'); box.textContent = ''; const pl = p.payload; const cfg = pl.config;
+  if(missing.length) box.appendChild(el('p','fidelity-note',`${missing.length} font family substitution(s). Editable text with replacement fonts is not pixel-identical; install or map the original families for a closer match.`));
   box.appendChild(el('div', 'rv-title', 'What will be created'));
   const rows: [string, string | number][] = [['Frames', pl.frames.length], ['Sizes', cfg.sizes.map((s) => s.w + (s.h ? '×' + s.h : '')).join(', ')]];
   if (pl.frames.some((f) => f.theme)) rows.push(['Color modes (full frames)', [...new Set(pl.frames.map((f) => f.theme))].join(', ')]);
@@ -551,6 +637,9 @@ $('#cancelButton').addEventListener('click', () => { state.cancelled = true; set
 
 // ---------- messages from plugin ----------
 window.onmessage = (e: MessageEvent) => {
+  // Figma Desktop relays plugin messages with a null source. Child preview windows
+  // have a real WindowProxy and must still be rejected.
+  if (!isHostSource(e.source, parent)) return;
   const m = e.data && (e.data.pluginMessage as MainToUI | undefined);
   if (!m || typeof m.type !== 'string') return;
   switch (m.type) {

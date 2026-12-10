@@ -1,3 +1,4 @@
+import { trackCreated } from './journal';
 import type { ColorToken, FloatToken, ImportConfig, ImportReport, RGBA, TokenSet } from '../shared/types';
 import { toHex } from '../utils/color';
 
@@ -41,11 +42,11 @@ async function loadExisting(report: ImportReport): Promise<{ colors: ExistingCol
         const name = `${col.name}/${v.name}`;
         if (v.resolvedType === 'COLOR') {
           const values: RGBA[] = [];
-          for (const m of col.modes) { const r = await resolve(v, m.modeId); if (r && typeof r === 'object' && 'r' in r) values.push({ r: r.r, g: r.g, b: r.b, a: 'a' in r ? r.a : 1 }); }
+          for (const m of col.modes.filter((m) => m.modeId === (figma.currentPage.explicitVariableModes[col.id] || col.defaultModeId))) { const r = await resolve(v, m.modeId); if (r && typeof r === 'object' && 'r' in r) values.push({ r: r.r, g: r.g, b: r.b, a: 'a' in r ? r.a : 1 }); }
           if (values.length) colors.push({ v, values, name });
         } else if (v.resolvedType === 'FLOAT') {
           const values: number[] = [];
-          for (const m of col.modes) { const r = await resolve(v, m.modeId); if (typeof r === 'number') values.push(r); }
+          for (const m of col.modes.filter((m) => m.modeId === (figma.currentPage.explicitVariableModes[col.id] || col.defaultModeId))) { const r = await resolve(v, m.modeId); if (typeof r === 'number') values.push(r); }
           if (values.length) floats.push({ v, values, name });
         }
       } catch (e) { report.warnings.push(`Could not read variable: ${msg(e)}`); }
@@ -82,7 +83,7 @@ export async function prepareVariables(tokens: TokenSet, cfg: ImportConfig, them
   if (useExisting) report.warnings.push(`Variables in this file: ${existing.colors.length} color, ${existing.floats.length} number (local collections).`);
 
   const created = { colors: new Map<string, Variable>(), floats: new Map<string, Variable>() };
-  const rev = new Map<string, Map<string, Variable>>(); // theme -> that theme's color hex -> variable (frames imported in a non-default theme)
+  const rev = new Map<string, Map<string, Variable | null>>(); // theme -> that theme's color hex -> variable (frames imported in a non-default theme)
   const matched = { colors: new Map<string, Variable | null>(), floats: new Map<string, Variable | null>() };
 
   const findColor = (c: RGBA, role?: string): Variable | null => {
@@ -104,10 +105,11 @@ export async function prepareVariables(tokens: TokenSet, cfg: ImportConfig, them
   const binding: VarBinding = {
     collection: null, modeIds: { primary: '', byTheme: {} },
     colorFor: (c, role, theme) => {
-      if (theme && themes && theme !== themes.primary) { const v = rev.get(theme)?.get(toHex(c)); if (v) return v; }
+      if (!cfg.createColorVariables) return null;
+      if (theme && themes && theme !== themes.primary) { const v = rev.get(theme)?.get(toHex(c)); return v || null; }
       return (useExisting && findColor(c, role)) || created.colors.get(toHex(c)) || null;
     },
-    floatFor: (kind, value) => (useExisting && findFloat(kind, Math.round(value))) || created.floats.get(`${kind}:${Math.round(value)}`) || null,
+    floatFor: (kind, value) => !cfg.createSpacingVariables ? null : (useExisting && findFloat(kind, value)) || (Math.abs(value-Math.round(value))<.01 ? created.floats.get(`${kind}:${Math.round(value)}`) : null) || null,
   };
 
   const wantColors = cfg.createColorVariables ? tokens.colors.filter((c) => c.value.a >= 0.999) : [];
@@ -123,7 +125,7 @@ export async function prepareVariables(tokens: TokenSet, cfg: ImportConfig, them
   if (!toCreateColors.length && !toCreateFloats.length) return binding;
 
   let collection: VariableCollection;
-  try { collection = figma.variables.createVariableCollection(await uniqueName(cfg.collectionName || 'Imported Website')); }
+  try { collection = trackCreated(figma.variables.createVariableCollection(await uniqueName(cfg.collectionName || 'Imported Website'))); }
   catch (e) { report.warnings.push(`Could not create a variable collection: ${msg(e)}`); report.variables.failed += toCreateColors.length + toCreateFloats.length; return binding; }
   binding.collection = collection;
   const primaryId = collection.modes[0].modeId;
@@ -143,19 +145,20 @@ export async function prepareVariables(tokens: TokenSet, cfg: ImportConfig, them
 
   for (const c of toCreateColors) {
     try {
-      const v = figma.variables.createVariable(c.name, collection, 'COLOR');
+      const v = trackCreated(figma.variables.createVariable(c.name, collection, 'COLOR'));
       v.setValueForMode(primaryId, { r: c.value.r, g: c.value.g, b: c.value.b, a: 1 });
       for (const [t, mid] of modeOf) {
         const a = c.alts && c.alts[t] && c.alts[t].a >= 0.99 ? c.alts[t] : c.value;
         v.setValueForMode(mid, { r: a.r, g: a.g, b: a.b, a: 1 });
-        if (c.alts && c.alts[t]) { let m = rev.get(t); if (!m) { m = new Map(); rev.set(t, m); } m.set(toHex(c.alts[t]), v); }
+        if (c.alts && c.alts[t]) { let m = rev.get(t); if (!m) { m = new Map(); rev.set(t, m); } const key = toHex(c.alts[t]);
+          if (m.has(key)) m.set(key, null); else m.set(key, v); }
       }
       created.colors.set(c.key, v); report.variables.created++;
     } catch (e) { report.variables.failed++; report.warnings.push(`Variable "${c.name}" failed: ${msg(e)}`); }
   }
   for (const f of toCreateFloats) {
     try {
-      const v = figma.variables.createVariable(f.name, collection, 'FLOAT');
+      const v = trackCreated(figma.variables.createVariable(f.name, collection, 'FLOAT'));
       v.setValueForMode(primaryId, f.value); for (const mid of modeOf.values()) v.setValueForMode(mid, f.value);
       created.floats.set(f.key, v); report.variables.created++;
     } catch (e) { report.variables.failed++; report.warnings.push(`Variable "${f.name}" failed: ${msg(e)}`); }

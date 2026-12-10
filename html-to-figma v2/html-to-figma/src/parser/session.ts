@@ -4,7 +4,7 @@ import type { IRNode } from '../shared/types';
 import { sanitizeHtml } from './source';
 import { parseColor } from '../utils/color';
 
-export interface PageDef { id: string; title: string; isDefault: boolean }
+export interface PageDef { id: string; title: string; isDefault: boolean; group?: string; route?: string; order?: number }
 export interface ThemeInfo { name: string; primary: boolean; method: string }
 export interface OverlayDef { id: string; title: string; ownerPageId: string }
 export interface TabSetDef { id: string; title: string; labels: string[]; defaultIndex: number }
@@ -24,7 +24,7 @@ function lum(c: { r: number; g: number; b: number }): number { return 0.2126 * c
  */
 export class Session {
   private pages = new Map<string, { el: Element; vis: Element; display: string }>();
-  private styleBackup: { el: HTMLElement; display: string; prio: string }[] = [];
+  private styleBackup: { el: HTMLElement; display: string; prio: string; hidden: string | null }[] = [];
   private themeBackup: (() => void)[] = [];
   private detection: Detection | null = null;
   private overlays = new Map<string, { el: Element; owner: string }>();
@@ -57,10 +57,20 @@ export class Session {
     try { await Promise.race([doc.fonts ? doc.fonts.ready : Promise.resolve(), sleep(4000)]); } catch { /* ignore */ }
     const pending = Array.from(doc.images).filter((i) => !i.complete).map((i) => new Promise<void>((r) => { i.onload = i.onerror = () => r(); }));
     if (pending.length) await Promise.race([Promise.all(pending), sleep(6000)]);
-    const kill = doc.createElement('style');
+    // Preserve infinite-animation identity before the global freeze changes computed styles.
+    const infinite = Array.from(doc.querySelectorAll('*')).filter((e) => /infinite/.test(win.getComputedStyle(e).animationIterationCount));
+    const resting = doc.createElement('style'); resting.id = 'h2f-resting';
+    infinite.forEach((e, i) => e.setAttribute('data-h2f-infinite', String(i)));
+    resting.textContent = '[data-h2f-infinite]{animation-delay:0s!important}';
+    doc.head.appendChild(resting);
+    for (const animation of doc.getAnimations()) {
+      if(animation.playState==='running' && animation.effect?.getComputedTiming().iterations!==Infinity) { try { animation.finish(); } catch { /* not finishable */ } }
+    }
+    const kill = doc.createElement('style'); kill.id = 'h2f-freeze';
     // Finish every finite animation (end state) and freeze transitions: reveal / fade-in animations then show their final look.
-    kill.textContent = '*,*::before,*::after{transition:none!important;scroll-behavior:auto!important;animation-delay:-3600s!important;animation-iteration-count:1!important;animation-fill-mode:forwards!important;animation-play-state:paused!important}html,body{scrollbar-width:none!important}::-webkit-scrollbar{display:none!important}';
+    kill.textContent = '*,*::before,*::after{transition:none!important;scroll-behavior:auto!important;animation-play-state:paused!important}html,body{scrollbar-width:none!important}::-webkit-scrollbar{display:none!important}';
     doc.head.appendChild(kill);
+    doc.head.appendChild(resting);
     const s = new Session(iframe, doc, win);
     s.removedScripts = clean.removedScripts; s.scriptText = clean.scriptText;
     return s;
@@ -88,25 +98,10 @@ export class Session {
       this.prep.push(() => { if (old) el.style.setProperty(prop, old, pr); else el.style.removeProperty(prop); });
     };
     const gc = (e: Element) => this.win.getComputedStyle(e);
-    // 1) app shells: body/html clipped to the viewport with the real content inside
-    for (const e of [html, body] as HTMLElement[]) {
-      const cs = gc(e);
-      if ((cs.overflowY === 'hidden' || cs.overflowY === 'auto' || cs.overflowY === 'scroll') && e.scrollHeight > e.clientHeight + 8 && e !== html) { set(e, 'height', 'auto'); set(e, 'overflow', 'visible'); set(html, 'height', 'auto'); }
-    }
+    // Preserve the browser's scrollports, max-height, clipping and sticky layout.
+    // Expanding a child can overflow a fixed grid track and cover following content.
     const all = Array.from(body.querySelectorAll('*')) as HTMLElement[];
-    // 2) inner scroll containers
-    for (const e of all) {
-      const cs = gc(e);
-      if ((cs.overflowY === 'auto' || cs.overflowY === 'scroll') && e.clientHeight > 0 && e.scrollHeight > e.clientHeight + 8) { set(e, 'height', 'auto'); set(e, 'max-height', 'none'); set(e, 'overflow', 'visible'); }
-    }
-    // 3) pinned (sticky) scroll-story regions: keep one screen, not 300vh
-    for (const e of all) {
-      if (gc(e).position !== 'sticky' || !e.parentElement || e.parentElement === body) continue;
-      const p = e.parentElement; const eh = e.getBoundingClientRect().height; const ph = p.getBoundingClientRect().height;
-      if (eh > 0 && ph > eh * 1.8) { set(p, 'height', `${Math.ceil(eh)}px`); set(p, 'min-height', '0'); }
-    }
-    // 4) infinite animations (spinners, floating decorations) stay in their resting state
-    for (const e of all) { const cs = gc(e); if (cs.animationName !== 'none' && /infinite/.test(cs.animationIterationCount)) set(e, 'animation-name', 'none'); }
+    // Infinite animations are paused by the freeze sheet, keeping their identity for motion capture.
     // 5) elements waiting for a scroll/JS reveal: opacity 0 + offset transform. Stacked alternates (slides) are left alone.
     if (reveal) {
       for (const e of all) {
@@ -174,6 +169,13 @@ export class Session {
     }
     const base: PageDef = { id: 'base', title: baseTitle || (this.doc.title || '').trim() || 'Page', isDefault: true };
     const allPages = [base, ...pages];
+    const runtime = this.doc.querySelector('[data-h2f-screen="0"]');
+    allPages.forEach((p, order) => {
+      const el = p.id === 'base' ? runtime : this.pages.get(p.id)?.el;
+      const route = el?.getAttribute('id') || '';
+      p.route = route; p.order = order;
+      p.group = el?.getAttribute('data-h2f-space') === 'public' ? 'Public website' : el?.getAttribute('data-h2f-space') === 'admin' ? 'Administration' : el?.getAttribute('data-h2f-space') === 'customer' ? 'Customer workspace' : /^a-/.test(route) ? 'Administration' : /^c-/.test(route) ? 'Customer workspace' : /^p-/.test(route) || el?.hasAttribute('data-h2f-screen') ? 'Public website' : 'Pages';
+    });
     const overlays = this.detectOverlays(visMembers);
     const tabSets: TabSetDef[] = [...this.tabSets.entries()].map(([id, t]) => ({ id, title: t.title, labels: t.members.map((m) => m.label), defaultIndex: t.visible }));
     this.detection = { jsHint: this.jsHint(), pages: allPages, overlays, themes: this.detectThemes(), tabSets, notes };
@@ -244,7 +246,7 @@ export class Session {
       const names = [e.getAttribute('id') || '', ...Array.from(e.classList)];
       const semantic = (e.tagName === 'ASIDE' && this.win.getComputedStyle(e).position === 'fixed') || e.tagName === 'DIALOG' || ['dialog', 'alertdialog'].includes(e.getAttribute('role') || '') || e.hasAttribute('aria-modal');
       const byName = names.some((t) => NAME.test(t) && !INNER.test(t.replace(NAME, '')));
-      if (!(semantic || byName) || !own(e)) continue;
+      if (!(semantic || byName || e.hasAttribute('data-h2f-popup-id')) || !own(e)) continue;
       if ((e.querySelectorAll('*').length < 3) && (e.textContent || '').trim().length < 10) continue;
       cands.push(e);
     }
@@ -288,22 +290,30 @@ export class Session {
     if (this.parkedOffscreen(el)) { el.style.setProperty('transform', 'none', 'important'); el.style.setProperty('translate', 'none', 'important'); }
   }
 
+  /** Visible content panel inside a captured backdrop, retaining source ancestry and styles. */
+  overlayPanel(id: string): Element | null {
+    const root=this.overlays.get(id)?.el;if(!root)return null;
+    const selector='dialog,[role="dialog"],[role="alertdialog"],[role="menu"],[popover]';
+    return root.matches(selector)?root:root.querySelector(selector)||root;
+  }
+
   private buildLinkTokens(pages: PageDef[], firstVis: Element | null): void {
     const add = (m: Map<string, string>, el: Element | null, id: string) => {
       if (!el) return;
       const raw = el.getAttribute('id') || '';
+      for (const alias of JSON.parse(el.getAttribute('data-h2f-aliases') || '[]') as string[]) m.set(alias.toLowerCase(),id);
       if (raw) for (const t of [raw, raw.split(/[-_]/).pop() || '', raw.replace(/^(panel|page|view|tab|screen|section|modal|popup|dialog)[-_]?/i, '')]) if (t) m.set(t.toLowerCase(), id);
     };
     for (const p of pages) {
       this.pageTitles.set(p.title.toLowerCase(), p.id);
       add(this.pageTokens, p.id === 'base' ? firstVis : this.pages.get(p.id)?.el ?? null, p.id);
     }
-    for (const [id, o] of this.overlays) { add(this.overlayTokens, o.el, id); }
+    for (const [id, o] of this.overlays) { add(this.overlayTokens, o.el, id); const key=o.el.getAttribute('data-h2f-popup-id'); if(key)this.overlayTokens.set(key,id); }
   }
 
   /** Infers a prototype interaction (go to page / open modal / close) from nav attributes, handler text and labels. */
   makeLinkResolver(): (el: Element) => { kind: 'page' | 'overlay' | 'close' | 'variant'; target?: string } | undefined {
-    const ATTRS = ['href', 'data-tab', 'data-page', 'data-target', 'data-bs-target', 'data-modal', 'data-open', 'data-view', 'data-panel', 'data-section', 'data-screen', 'aria-controls', 'data-h2f-click'];
+    const ATTRS = ['data-h2f-open', 'href', 'data-nav', 'data-tab', 'data-page', 'data-target', 'data-bs-target', 'data-modal', 'data-open', 'data-view', 'data-panel', 'data-section', 'data-screen', 'aria-controls', 'data-h2f-click'];
     const overlayEls = Array.from(this.overlays.values()).map((o) => o.el);
     return (el) => {
       const tag = el.tagName.toLowerCase();
@@ -365,13 +375,21 @@ export class Session {
   /** Shows one detected page (or the default state for 'base'). */
   showPage(id: string): void {
     this.showOverlay(null);
-    for (const b of this.styleBackup) { if (b.display) b.el.style.setProperty('display', b.display, b.prio); else b.el.style.removeProperty('display'); }
+    for (const b of this.styleBackup) { if (b.hidden === null) b.el.removeAttribute('hidden'); else b.el.setAttribute('hidden', b.hidden); if (b.display) b.el.style.setProperty('display', b.display, b.prio); else b.el.style.removeProperty('display'); }
     this.styleBackup = [];
     const p = this.pages.get(id);
+    const screen = id === 'base' ? this.doc.querySelector('[data-h2f-screen="0"]') : p?.el;
+    if (screen?.hasAttribute('data-h2f-body-attrs')) {
+      for (const [el, attr] of [[this.doc.body, 'data-h2f-body-attrs'], [this.doc.documentElement, 'data-h2f-html-attrs']] as const) {
+        const attrs = JSON.parse(screen.getAttribute(attr) || '[]') as [string, string][];
+        Array.from(el.attributes).forEach((a) => el.removeAttribute(a.name));
+        attrs.forEach(([name, value]) => { if (!/^on/i.test(name)) el.setAttribute(name, value); });
+      }
+    }
     if (!p) return;
     const set = (el: Element, v: string) => {
       const h = el as HTMLElement;
-      this.styleBackup.push({ el: h, display: h.style.getPropertyValue('display'), prio: h.style.getPropertyPriority('display') });
+      this.styleBackup.push({ el: h, display: h.style.getPropertyValue('display'), prio: h.style.getPropertyPriority('display'), hidden: h.getAttribute('hidden') });
       h.style.setProperty('display', v, 'important');
     };
     set(p.vis, 'none'); set(p.el, p.display === 'none' ? 'block' : p.display);
@@ -498,13 +516,45 @@ export class Session {
     this.showPage(c.pageId);
     if (c.overlayId) this.showOverlay(c.overlayId);
     this.setViewport(c.width, c.height);
-    this.prepare(true);
+    this.prepare(false);
+  }
+
+  /** Samples one CSS animation cycle as editable prototype keyframes. JS timelines are not reconstructed. */
+  captureMotion(opts: ExtractOptions): { frames: ExtractResult[]; duration: number; loop: boolean } | null {
+    const sheet = (this.doc.getElementById('h2f-freeze') as HTMLStyleElement | null)?.sheet;
+    if (!sheet) return null;
+    sheet.disabled = true;
+    const resting = (this.doc.getElementById('h2f-resting') as HTMLStyleElement | null)?.sheet;
+    if (resting) resting.disabled = true;
+    const animations: Animation[] = [];
+    try {
+      void this.doc.body.offsetHeight;
+      animations.push(...this.doc.getAnimations().filter((a) => {
+        const target = (a.effect as KeyframeEffect | null)?.target;
+        return target && target.nodeType === 1 && this.win.getComputedStyle(target).display !== 'none';
+      }));
+      if (!animations.length) return null;
+      const timings = animations.map((a) => a.effect!.getComputedTiming());
+      const durationMs = Math.max(...timings.map((t) => Number(t.duration) || 0));
+      if (!Number.isFinite(durationMs) || durationMs <= 0) return null;
+      const loop = timings.some((t) => t.iterations === Infinity);
+      const frames: ExtractResult[] = [];
+      for (const fraction of [0, 0.5, 0.9999]) {
+        animations.forEach((a, i) => { a.pause(); a.currentTime = Number(timings[i].delay) + fraction * (Number(timings[i].duration) || durationMs); });
+        frames.push(extractFromDoc(this.doc, this.win, { ...opts, resolveLink: this.makeLinkResolver() }, this.removedScripts));
+      }
+      return { frames, duration: Math.min(10, Math.max(0.1, durationMs / 1000)), loop };
+    } finally {
+      animations.forEach((a) => a.cancel());
+      sheet.disabled = false;
+      if (resting) resting.disabled = false;
+    }
   }
 
   // ---------- extraction ----------
   extract(opts: ExtractOptions): ExtractResult {
     this.setViewport(opts.width, opts.height);
-    this.prepare(opts.revealHidden !== false);
+    this.prepare(opts.revealHidden === true);
     return extractFromDoc(this.doc, this.win, { ...opts, resolveLink: opts.resolveLink ?? this.makeLinkResolver() }, this.removedScripts);
   }
 }
